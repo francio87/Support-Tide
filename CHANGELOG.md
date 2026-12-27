@@ -8,6 +8,8 @@ What changes for those who use or install the dashboard, most recent first. The 
 - **AGENTS.md is about 40% shorter**, for those who change the code. Removed: what the comments in the code or the guide already explain. The rules, the choices already made and the known limits stay.
 - **The Dev Container saves everything in its own folder**, `data-dev/`, no longer in `data/`: to start again from an empty installation, stop it and delete that folder. If you already use the Dev Container, run `dcstop`, then `mv data data-dev` to keep what you have, and create the container again: `dcdown && dcup`.
 - **Trying a change no longer touches the running dashboard**, for those who change the code: `npm --prefix frontend run check` checks the types and builds in `/tmp`, while `run build` replaces the interface in use. The server tests now delete their temporary folder and leave no cache files in the project.
+- **The checks open every page in a real browser**, for those who change the code: they sign in, look for errors, missing content and blank charts, on the image just built. Before, a page that stayed blank after an update passed all the checks.
+- **A change to the release or to the cleanup of the old images is tried before the merge**, for those who change the code: the pull request runs the same steps without publishing or deleting anything for real. Before, they ran for the first time after the merge.
 
 ## 0.5.0
 First public version. What it does, page by page, is in the [guide](https://github.com/francio87/support-tide/blob/main/docs/GUIDE.md).

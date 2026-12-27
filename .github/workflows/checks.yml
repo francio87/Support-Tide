@@ -94,13 +94,14 @@ jobs:
           cp .env.example .env
           # When a name is there twice, the last line counts
           printf '%s\n' ALLOWED_HOSTS=localhost "APP_UID=$(id -u)" "APP_GID=$(id -g)" >> .env
+          echo "ADMIN_PASSWORD=$(openssl rand -hex 16)" | tee -a .env >> "$GITHUB_ENV"  # only for this run: Chrome signs in with it
           docker compose -f compose.nginx.yaml config -q
           docker compose -f compose.traefik.yaml config -q
 
-      - name: Build the image and start it, on amd64 and arm64
+      - name: Build the image and start it, on arm64 and amd64
         working-directory: docker
         run: |
-          for arch in amd64 arm64; do
+          for arch in arm64 amd64; do  # amd64 last: the next step opens it
             export DOCKER_DEFAULT_PLATFORM="linux/$arch"  # or Compose would refuse the arm64 image
             docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/support-tide:latest \
               --provenance=false --sbom=false --output type=docker,rewrite-timestamp=true \
@@ -112,6 +113,18 @@ jobs:
             docker compose down
             rm -r data
           done
+
+      - name: Open every page in Chrome, with made-up data
+        # Chrome and Node are those of the runner: Chrome updates by itself, like that of the people who use the dashboard
+        working-directory: docker
+        run: |
+          mkdir data
+          docker compose run --rm --volume "$GITHUB_WORKSPACE/backend/tests:/tests:ro" app \
+            python /tests/bench.py data /srv /srv/data/support-tide.db --scale 0.2
+          docker compose up --detach --wait --pull never
+          node ../frontend/browser.mjs http://127.0.0.1:8000
+          docker compose down
+          rm -r data
 
       - name: Show the logs of the container
         if: failure()

@@ -20,6 +20,13 @@ it('the guide covers every page and every setting', () => {
   expect(names.filter((name) => !guide.includes(name))).toEqual([])
 })
 
+it('the checks open every page in Chrome', () => {
+  const opened = read('../../browser.mjs')
+  const paths = [...read('../router.ts').matchAll(/path: '(\/\w+)/g)].map((m) => m[1]!)
+  expect(paths.length).toBeGreaterThan(5)
+  expect(paths.filter((path) => !opened.includes(`['${path}'`) && !opened.includes(`[\`${path}`))).toEqual([])
+})
+
 it('the page reloads once to change language, and never without storage', async () => {
   const saved = new Map<string, string>()
   const reload = vi.fn()
