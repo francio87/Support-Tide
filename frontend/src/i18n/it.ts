@@ -735,7 +735,7 @@ export const it: Messages = {
       QUOTA_RESERVE_OFF_HOURS: { label: 'Da lasciare libera fuori orario, in %',
         help: 'Da 10 a 90. Fuori dall\'orario di lavoro scelto qui e nei giorni non lavorativi. Se è più bassa di quella normale, ci si arriva poco a poco durante l\'ora.' },
       TIMEZONE: { label: 'Fuso orario', help: 'Per giorni e ore.' },
-      HOLIDAYS: { label: 'Giorni festivi', help: 'Chiusi ogni anno, anche in quelli passati, nella data giusta anche quando cambia. Le altre chiusure vanno nel Calendario.' },
+      HOLIDAYS: { label: 'Giorni festivi', help: 'Le festività nazionali sono inserite in automatico nel Calendario. Patrono e chiusure aziendali vanno aggiunti a mano.' },
       WORKDAYS: { label: 'Giorni lavorativi', help: 'Almeno un giorno della settimana. Medie, giornata tipica e attese contano solo questi, anche nei periodi passati.' },
       WORK_HOURS: { label: 'Orario di lavoro',
         help: "Solo per la quota da lasciare libera: medie e attese contano giorni interi. Dalle 00:00 alle 24:00 = sempre aperti. Dalle 22:00 alle 06:00 = fino al mattino dopo, che fa parte del giorno in cui inizia il turno." },

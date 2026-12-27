@@ -697,7 +697,7 @@ export const en = {
       QUOTA_RESERVE_OFF_HOURS: { label: 'Kept free outside working hours, in %',
         help: 'From 10 to 90. Outside the working hours chosen here and on non-working days. If it is lower than the normal one, it is reached little by little during the hour.' },
       TIMEZONE: { label: 'Time zone', help: 'For days and hours.' },
-      HOLIDAYS: { label: 'Public holidays', help: 'Closed every year, past years too, on the right date even when it changes. Other closures go in the Calendar.' },
+      HOLIDAYS: { label: 'Public holidays', help: 'National holidays are added to the Calendar automatically. Add local holidays and company closures by hand.' },
       WORKDAYS: { label: 'Working days', help: 'At least one day of the week. Averages, typical days and waits count only these, in past periods too.' },
       WORK_HOURS: { label: 'Working hours',
         help: 'Only for the quota to keep free: averages and waits count whole days. From 00:00 to 24:00 = always open. From 22:00 to 06:00 = until the next morning, which belongs to the day the shift starts.' },
