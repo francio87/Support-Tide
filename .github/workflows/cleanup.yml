@@ -1,10 +1,13 @@
 # Deletes the trial images older than 30 days. The released ones are in another package, support-tide, and stay.
+# A pull request that changes this file gets a rehearsal, which deletes nothing.
 name: Cleanup
 
 on:
   schedule:
     - cron: "23 4 * * 1"  # Monday, 4:23 UTC
   workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/cleanup.yml]
 
 permissions: {}
 
@@ -27,10 +30,18 @@ jobs:
             exit 1
           fi
           limit=$(date --utc --date '30 days ago' +%FT%TZ)
+          echo "$(jq '[.[][]] | length' versions.json) versions, to delete those before $limit"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then  # all but the newest, so that there is something to list
+            limit=$(jq -r '[.[][].created_at] | max' versions.json)
+          fi
           # By age and not by tag: the amd64 and arm64 parts of an image never have a tag.
           # If all are old nothing is deleted: GitHub refuses to delete the last one with a tag.
           jq --arg limit "$limit" '[.[][]] | select(any(.created_at >= $limit)) | .[] | select(.created_at < $limit) | .id' versions.json |
             while read -r id; do
-              echo "Deleting version $id"
-              gh api --method DELETE "$VERSIONS/$id"
+              if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+                echo "It would delete version $id"
+              else
+                echo "Deleting version $id"
+                gh api --method DELETE "$VERSIONS/$id"
+              fi
             done

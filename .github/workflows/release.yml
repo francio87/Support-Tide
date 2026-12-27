@@ -1,13 +1,16 @@
 # Makes a release when CHANGELOG.md has a section named exactly like VERSION, in backend/app/__init__.py, and that version has no tag yet.
+# A pull request that changes this file or the version gets a rehearsal: the same job, which publishes nothing for people.
 name: Release
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths: [.github/workflows/release.yml, backend/app/__init__.py]
 
 # One at a time. If a newer one is waiting it takes the place of the others: it makes the release for them too
 concurrency:
-  group: release
+  group: release-${{ github.event.pull_request.number || 'main' }}
 
 permissions: {}
 
@@ -17,6 +20,7 @@ defaults:
 
 jobs:
   checks:
+    if: github.event_name == 'push'  # a pull request already has its own
     uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
@@ -25,10 +29,14 @@ jobs:
   release:
     name: Release
     needs: checks
+    # In a rehearsal the checks are skipped. Forks have no permission to write
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || (github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork)) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       packages: write
+    env:
+      REHEARSAL: ${{ github.event.pull_request && format('rehearsal-pr-{0}', github.event.pull_request.number) }}  # empty on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,11 +47,15 @@ jobs:
         run: |
           version=$(PYTHONPATH=backend python3 -c 'import app; print(app.VERSION)')
           if ! grep -qxF "## $version" CHANGELOG.md; then
+            if [ -n "$REHEARSAL" ]; then
+              echo "::error::CHANGELOG.md has no section \"## $version\": after the merge there would be no release"
+              exit 1
+            fi
             echo "::notice::Nothing to release: CHANGELOG.md has no section \"## $version\""
             exit
           fi
           tag=$(git ls-remote origin "refs/tags/v$version")
-          if [ -n "$tag" ]; then
+          if [ -n "$tag" ] && [ -z "$REHEARSAL" ]; then
             echo "::notice::Nothing to release: v$version is already there"
             exit
           fi
@@ -59,11 +71,18 @@ jobs:
           DIGEST: ${{ needs.checks.outputs.digest }}
         run: |
           image=ghcr.io/francio87/support-tide
+          from=$image-preview to=$image tags=("$VERSION" latest)
+          if [ -n "$REHEARSAL" ]; then  # the other way round: the last release goes among the trial images
+            from=$image to=$image-preview tags=("$REHEARSAL")
+            DIGEST=$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}')
+          fi
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" "$image-preview@$DIGEST"
+          for tag in "${tags[@]}"; do
+            docker buildx imagetools create --tag "$to:$tag" "$from@$DIGEST"
+          done
           docker logout ghcr.io  # from here on like any visitor: the image must be public
-          for tag in "$VERSION" latest; do
-            published=$(docker buildx imagetools inspect "$image:$tag" --format '{{.Manifest.Digest}}')
+          for tag in "${tags[@]}"; do
+            published=$(docker buildx imagetools inspect "$to:$tag" --format '{{.Manifest.Digest}}')
             echo "$tag: $published, tested: $DIGEST"
             [ "$published" = "$DIGEST" ]
           done
@@ -73,4 +92,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.look.outputs.version }}
-        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          if [ -z "$REHEARSAL" ]; then
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md"
+          else  # a draft makes no tag, and visitors do not see it
+            gh release create "$REHEARSAL" --draft --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release delete "$REHEARSAL" --yes
+          fi
