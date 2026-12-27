@@ -709,7 +709,7 @@ export const it: Messages = {
     saveNote: 'Salva nota',
   },
   settings: {
-    sub: 'Le modifiche valgono subito, senza riavviare. Quello che salvi qui ha la precedenza sul file .env, che non viene modificato. Per usare di nuovo il valore del .env, premi "Ripristina" sotto la voce.',
+    sub: 'Le modifiche vengono applicate subito, senza riavvio. Quello che salvi qui ha la precedenza sul file .env, che non viene modificato. Per usare di nuovo il valore del .env, premi "Ripristina" sotto la voce.',
     adminOnly: 'Solo un amministratore può vedere e cambiare le impostazioni.',
     loading: 'Caricamento…',
     unavailable: (error: string) => `Impostazioni non disponibili: ${error}`,
@@ -772,6 +772,6 @@ export const it: Messages = {
     save: 'Salva',
     discard: 'Annulla le modifiche',
     saving: 'Salvo…',
-    saved: 'Salvate: valgono già.',
+    saved: 'Modifiche salvate e applicate.',
   },
 }

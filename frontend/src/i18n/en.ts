@@ -734,6 +734,6 @@ export const en = {
     save: 'Save',
     discard: 'Discard changes',
     saving: 'Saving…',
-    saved: 'Saved: already in effect.',
+    saved: 'Changes saved and applied.',
   },
 }
