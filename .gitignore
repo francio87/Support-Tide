@@ -3,6 +3,7 @@
 .env*
 !.env.example
 data/
+data-dev/
 certificates/
 __pycache__/
 *.pyc

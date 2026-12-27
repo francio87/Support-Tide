@@ -17,6 +17,8 @@ if [ ! -f .venv/.deps-installed ] || [ -n "$(find backend/requirements*.txt -new
   .venv/bin/python -m pip install --quiet --require-hashes -r backend/requirements-dev.txt
   touch .venv/.deps-installed
 fi
-mkdir -p data
-chmod 700 data  # private data: other users of the computer must not read it
+if [ -z "${DB_PATH:-}" ]; then  # otherwise the data is elsewhere, as in the Dev Container
+  mkdir -p data
+  chmod 700 data  # private data: other users of the computer must not read it
+fi
 [ ! -f .env ] || chmod 600 .env  # it may contain the API key
