@@ -2,7 +2,7 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
-## 0.5.0, not released yet
+## 0.5.0
 First public version. What it does, page by page, is in the [guide](https://github.com/francio87/SupportTide/blob/main/docs/GUIDE.md).
 
 - **Public holidays** are now a list to choose from: Italy, United States, England and Wales, Custom, where an administrator marks them in the Calendar, or None. Before there were only the Italian ones. Removed: the days written as month-day. With days such as `06-29` in `HOLIDAYS`, in `.env`, the app does not start: use a list, or `custom`, and the Calendar.
