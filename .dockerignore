@@ -1,0 +1,11 @@
+# Only the code: never credentials or data in the image
+*
+!backend/
+!frontend/
+**/.env*
+**/*.env
+**/__pycache__/
+**/.pytest_cache/
+backend/tests/
+frontend/node_modules/
+frontend/dist/

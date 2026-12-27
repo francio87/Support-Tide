@@ -1,0 +1,23 @@
+http:
+  routers:
+    dashboard:
+      rule: Host(`{{ env "ALLOWED_HOSTS" }}`)
+      entryPoints: [https]
+      middlewares: [limit]
+      service: dashboard
+      tls:
+        certResolver: letsencrypt
+  middlewares:
+    limit:
+      # Each visitor: 20 requests per second, with peaks of 600. With IPv6 a visitor is a whole /64 network
+      rateLimit:
+        average: 20
+        burst: 600
+        sourceCriterion:
+          ipStrategy:
+            ipv6Subnet: 64
+  services:
+    dashboard:
+      loadBalancer:
+        servers:
+          - url: http://app:8000

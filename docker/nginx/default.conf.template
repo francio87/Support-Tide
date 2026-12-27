@@ -1,0 +1,46 @@
+# The certificate is requested and renewed automatically
+resolver ${NGINX_LOCAL_RESOLVERS} ipv6=off;
+acme_issuer letsencrypt {
+  uri https://acme-v02.api.letsencrypt.org/directory;
+  state_path /var/cache/nginx/acme;
+  accept_terms_of_service;
+}
+
+# Each visitor: 20 requests per second, with peaks of 600. With IPv6 a visitor is a whole /64 network
+map $binary_remote_addr $visitor {
+  default $binary_remote_addr;
+  "~(?s)^(?<net>.{8})" $net;  # the first 8 bytes: an IPv4 address only has 4
+}
+limit_req_zone $visitor zone=dashboard:10m rate=20r/s;
+limit_req_status 429;
+# no line for every request: a flood would fill the disk
+limit_req_log_level info;
+access_log off;
+
+server {
+  listen 80;  # also needed to get the certificate
+  listen [::]:80;
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name ${ALLOWED_HOSTS};
+
+  acme_certificate letsencrypt;
+  ssl_certificate $acme_certificate;
+  ssl_certificate_key $acme_certificate_key;
+  ssl_certificate_cache max=2;
+
+  location / {
+    limit_req zone=dashboard burst=600 nodelay;
+    set $app app:8000;  # with a variable the address is looked up again when the app is updated
+    proxy_pass http://$app;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $remote_addr;  # never the one sent by the visitor, who could make it up
+  }
+}

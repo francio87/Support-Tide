@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Checks every outgoing commit, not only the last one: a .env added and then removed stays in the history.
+source "$(dirname "$0")/_env.sh"
+while read -r _ sha _ _; do
+  [[ "$sha" =~ ^0+$ ]] && continue  # deletion of a remote branch
+  found=$(git rev-list "$sha" --not --remotes="$1" |
+    git diff-tree --stdin -r -m --root --no-commit-id --name-only --diff-filter=d -- "${ENV_FILES[@]}")
+  block_if_any "$found" "They are in the commits to push: remove them from the history, a new commit is not enough."
+done

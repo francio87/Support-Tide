@@ -1,0 +1,110 @@
+<script setup lang="ts">
+/* Who can sign in to the dashboard. They are not the Freshdesk agents. */
+import { ref } from 'vue'
+import { useCreateUser, useDeleteUser, useRemoveTotp, useResetPassword, useSetAdmin, useUsers } from '@/api/queries'
+import type { NewPassword, User } from '@/api/types'
+import AppIcon from '@/components/AppIcon.vue'
+import BaseCard from '@/components/BaseCard.vue'
+import DataTable, { type Column } from '@/components/DataTable.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import RoleSelect from '@/components/RoleSelect.vue'
+import { isAdmin, me } from '@/composables/useSession'
+import { t } from '@/i18n'
+import { fmtDateTime } from '@/lib/format'
+
+const { data: users, error } = useUsers(() => isAdmin.value)
+const create = useCreateUser()
+const setAdmin = useSetAdmin()
+const reset = useResetPassword()
+const removeTotp = useRemoveTotp()
+const remove = useDeleteUser()
+
+const COLUMNS: Column<User>[] = [
+  { key: 'name', label: t.users.name, sort: (u) => u.name },
+  { key: 'role', label: t.users.role, wide: true, sort: (u) => (u.admin ? 0 : 1) },
+  { key: 'last', label: t.users.lastSignIn, wide: true, sort: (u) => u.last_login_at },
+  { key: 'actions', label: t.users.actions },
+]
+const lastLogin = (u: User) => (u.last_login_at ? fmtDateTime(u.last_login_at) : t.users.never)
+
+const name = ref('')
+const admin = ref(false)
+/** The temporary password is only shown until another one is created or the page is left. */
+const created = ref<NewPassword | null>(null)
+const copied = ref(false)
+function show(u: NewPassword) {
+  created.value = u
+  copied.value = false
+}
+function add() {
+  create.mutate({ name: name.value, admin: admin.value }, {
+    onSuccess: (u) => {
+      show(u)
+      name.value = ''
+      admin.value = false
+    },
+  })
+}
+async function copy() {
+  await navigator.clipboard.writeText(created.value!.password)
+  copied.value = true
+}
+function renew(u: User) {
+  if (confirm(t.users.confirmReset(u.name))) reset.mutate(u.id, { onSuccess: show })
+}
+function dropTotp(u: User) {
+  if (confirm(t.users.confirmRemoveTotp(u.name))) removeTotp.mutate(u.id)
+}
+function destroy(u: User) {
+  if (!confirm(t.users.confirmRemove(u.name))) return
+  remove.mutate(u.id, { onSuccess: () => { if (created.value?.id === u.id) created.value = null } })
+}
+</script>
+
+<template>
+  <PageHeader :title="t.pages.users" :sub="t.users.sub" />
+  <p v-if="!isAdmin" class="card px-6 py-14 text-center text-ink-2">{{ t.users.adminOnly }}</p>
+  <div v-else class="flex flex-col gap-6">
+    <BaseCard :title="t.users.add" :sub="t.users.addHint">
+      <form class="flex flex-wrap items-center gap-3" @submit.prevent="add">
+        <input v-model="name" class="field max-sm:w-full" required maxlength="40" :placeholder="t.auth.userName" :aria-label="t.auth.userName" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <select v-model="admin" class="field" :aria-label="t.users.role">
+          <option :value="false">{{ t.roles.viewer }}</option>
+          <option :value="true">{{ t.roles.admin }}</option>
+        </select>
+        <button class="btn btn-primary" :disabled="create.isPending.value">{{ t.users.submit }}</button>
+      </form>
+      <div v-if="created" class="mt-4 rounded-control bg-fill px-4 py-3" role="status">
+        <p>{{ t.users.temporaryFor }} <b class="font-semibold">{{ created.name }}</b>{{ t.users.temporaryHint }}</p>
+        <p class="mt-2 flex flex-wrap items-center gap-3"><code class="text-lead font-semibold select-all">{{ created.password }}</code>
+          <button type="button" class="btn" @click="copy">{{ copied ? t.users.copied : t.users.copy }}</button></p>
+      </div>
+    </BaseCard>
+
+    <BaseCard :title="t.pages.users">
+      <p v-if="!users" class="text-ink-2">{{ error?.message ?? t.users.loading }}</p>
+      <DataTable v-else class="[&_td]:align-middle" :caption="t.users.caption" :columns="COLUMNS" :rows="users" :row-key="(u) => u.id" :default-sort="{ key: 'name', dir: 1 }">
+        <template #name="{ row: u }">
+          <span class="font-medium wrap-anywhere">{{ u.name }}</span><span v-if="u.id === me?.id" class="ml-1 text-ink-2">{{ t.users.you }}</span>
+          <span v-if="u.totp" class="block text-caption text-ink-2">{{ t.users.totpOn }}</span>
+          <span v-if="u.must_change" class="block text-caption text-ink-2">{{ t.users.mustChange }}</span>
+          <span class="block text-caption text-ink-2 sm:hidden">{{ t.users.lastSignInAt(lastLogin(u)) }}</span>
+          <RoleSelect v-if="u.id !== me?.id" class="mt-2 sm:hidden" :user="u" :disabled="setAdmin.isPending.value" @change="(admin) => setAdmin.mutate({ id: u.id, admin })" />
+        </template>
+        <template #role="{ row: u }">
+          <template v-if="u.id === me?.id">{{ t.roles.admin }}</template>
+          <RoleSelect v-else :user="u" :disabled="setAdmin.isPending.value" @change="(admin) => setAdmin.mutate({ id: u.id, admin })" />
+        </template>
+        <template #last="{ row: u }">{{ lastLogin(u) }}</template>
+        <template #actions="{ row: u }">
+          <RouterLink v-if="u.id === me?.id" to="/account" class="link">{{ t.pages.account }}</RouterLink>
+          <span v-else class="flex gap-1">
+            <button type="button" class="icon-btn" :aria-label="t.users.resetFor(u.name)" :data-tip="t.users.reset" @click="renew(u)"><AppIcon name="key" /></button>
+            <button v-if="u.totp" type="button" class="icon-btn" :aria-label="t.users.removeTotpFor(u.name)" :data-tip="t.users.removeTotp" @click="dropTotp(u)"><AppIcon name="shield" /></button>
+            <button type="button" class="icon-btn" :aria-label="t.users.removeUser(u.name)" :data-tip="t.users.remove" @click="destroy(u)"><AppIcon name="trash" /></button>
+          </span>
+        </template>
+      </DataTable>
+    </BaseCard>
+  </div>
+</template>

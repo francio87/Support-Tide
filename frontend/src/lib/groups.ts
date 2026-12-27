@@ -1,0 +1,16 @@
+import { locale } from '@/i18n/language'
+
+/** The groups with all of their agents among the selected ones, and how many others there are besides them. A group already covered by
+    others is not repeated. known: the agents in the list; anyone gone, or now a bot, cannot be selected and does not count. */
+export function selectedGroups<G extends { name: string; ids: number[] }>(groups: G[], selected: number[], known?: number[]): { groups: G[]; others: number } {
+  const inside = groups.map((group) => ({ group, ids: known ? group.ids.filter((id) => known.includes(id)) : group.ids }))
+    .filter(({ ids }) => ids.length && ids.every((id) => selected.includes(id)))
+    .sort((a, b) => a.ids.length - b.ids.length)
+  const covered = new Set(inside.flatMap(({ ids }) => ids)).size
+  // smallest first, drop the ones whose agents are all in the remaining groups
+  for (const g of [...inside]) {
+    const rest = inside.filter((x) => x !== g)
+    if (g.ids.every((id) => rest.some((x) => x.ids.includes(id)))) inside.splice(inside.indexOf(g), 1)
+  }
+  return { groups: inside.map(({ group }) => group).sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' })), others: selected.length - covered }
+}

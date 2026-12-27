@@ -1,0 +1,14 @@
+{
+  "name": "SupportTide",
+  "image": "mcr.microsoft.com/devcontainers/python:3.15",
+  "features": { "ghcr.io/devcontainers/features/node:2": { "version": "26" } },
+  "postCreateCommand": {
+    "tools": "sudo apt-get update && sudo apt-get install -y vim sqlite3",
+    "server": "bash _venv.sh",
+    "interface": "rm -rf frontend/node_modules frontend/dist && bash _ui.sh"
+  },
+  // setsid and trap: without them the server stops as soon as the `devcontainer up` terminal is closed
+  "postStartCommand": "trap '' HUP; setsid ./run.sh > data/startup.log 2>&1 < /dev/null &",
+  "containerEnv": { "BIND_HOST": "0.0.0.0" },
+  "appPort": ["127.0.0.1:8000:8000", "127.0.0.1:5173:5173"]
+}

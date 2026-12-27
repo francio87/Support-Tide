@@ -1,0 +1,23 @@
+# Traefik itself: read only when it starts. What it does with the requests is in dashboard.yaml
+global:  # no calls to Traefik Labs
+  checkNewVersion: false
+  sendAnonymousUsage: false
+entryPoints:
+  http:
+    address: :80  # also needed to get the certificate
+    http:
+      redirections:
+        entryPoint:
+          to: https
+  https:
+    address: :443
+certificatesResolvers:
+  letsencrypt:  # the certificate is requested and renewed automatically
+    acme:
+      storage: /certificates/acme.json
+      keyType: EC256  # the default, RSA4096, makes a flood of new connections much heavier for the server
+      httpChallenge:
+        entryPoint: http
+providers:
+  file:
+    filename: /etc/traefik/dashboard.yaml

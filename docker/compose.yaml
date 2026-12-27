@@ -1,0 +1,41 @@
+# Only the dashboard, for a server that already has a reverse proxy. Without one, use compose.nginx.yaml or compose.traefik.yaml.
+# The app has its own sign-in, but it must only be reached through a proxy with HTTPS: without it, passwords would travel in clear text.
+# A single instance: the sync runs in the process and the database is SQLite (data/ on a local disk, not a network one).
+name: supporttide  # or it would be the name of this folder
+services:
+  app:
+    build: ..
+    image: supporttide
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The proxy, on the same server, comes from the network below: X-Forwarded-For, which says which address
+      # a failed sign-in comes from, is only trusted from there
+      FORWARDED_ALLOW_IPS: 172.31.250.0/24
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"  # owner of the data/ folder
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    volumes:
+      - ./data:/srv/data
+    read_only: true  # only data/ can be written, and /tmp, which SQLite needs for its temporary files
+    tmpfs: /tmp
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:8000/api/health
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+    logging:  # by default Docker never stops: requests from bots would fill the disk
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+networks:
+  default:
+    enable_ipv6: true  # or the proxy would see all IPv6 visitors as one, with an address the app trusts
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24

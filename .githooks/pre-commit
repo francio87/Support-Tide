@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/_env.sh"
+found=$(git diff --cached --name-only --diff-filter=d -- "${ENV_FILES[@]}")
+block_if_any "$found" "Remove them from the commit with: git rm --cached <file>"
