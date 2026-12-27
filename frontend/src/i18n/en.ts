@@ -607,7 +607,7 @@ export const en = {
       title: 'Who has waiting customers',
       sub: (days: number) => `Sorted by stalled tickets, those without a reply for over ${days} working days. Click a name to see only their tickets.`,
       legend: 'Legend',
-      stalled: (n: number) => (n ? `${fmtInt(n)} stalled` : 'none stalled'),
+      stalled: (n: number, _days: number) => (n ? `${fmtInt(n)} stalled` : 'none stalled'),
     },
     list: {
       title: 'Ticket list',
