@@ -199,8 +199,10 @@ export interface CalendarDay {
   reason: string | null // why it is not a working day by default: a key of `holidays` in i18n
   override: DayKind | null; note: string | null
 }
-export interface Calendar { year: number; days: CalendarDay[]; workdays_by_month: number[]; workdays: number }
+export interface Calendar { year: number; holidays: HolidayList; days: CalendarDay[]; workdays_by_month: number[]; workdays: number }
 
+export type HolidayList = 'italy' | 'us' | 'england' | 'custom' | 'none' // custom = to be marked in the Calendar
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 /** .env entries that can be changed from the page */
 export interface SettingValues {
   FRESHDESK_DOMAIN: string
@@ -208,7 +210,8 @@ export interface SettingValues {
   TIMEZONE: string; SYNC_SECONDS: number; LOG_LEVEL: string; AGENT_SEARCH_TERMS: string
   MAX_REQUESTS_PER_MINUTE: number; QUOTA_RESERVE_PERCENT: number; QUOTA_RESERVE_OFF_HOURS: number
   TICKET_BASE_URL: string; BOT_AGENT_IDS: number[]
-  HOLIDAYS: string // "italy" and days of every year (MM-DD), separated by commas; "none" = no public holidays
+  HOLIDAYS: HolidayList; WORKDAYS: Weekday[]
+  WORK_HOURS: string // "7-20"; "0-24" = always open, "22-6" = until the next morning
 }
 export type SettingName = keyof SettingValues
 
@@ -224,4 +227,4 @@ export interface Settings {
 }
 /** POST /api/agents/refresh {domain, key and search terms not saved yet} */
 export interface FoundAgents { agents: Settings['agents']; error: string | null } // error: technical detail, in English
-export type SettingChanges = Partial<Record<SettingName, string | number[] | null>>
+export type SettingChanges = Partial<Record<SettingName, string | number[] | string[] | null>>

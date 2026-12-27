@@ -28,7 +28,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -394,7 +394,7 @@ def _history(ids: list[int], start: date, end: date, granularity: str, metric: s
         names = db.agent_names(conn)
         worked = _only(db.metric_daily_rows(conn, metric, start, end), only)
         opened = _only(db.daily_rows(conn, start, end), only)
-        kinds = workdays.day_kinds(conn, start, end, settings.holidays)
+        kinds = workdays.day_kinds(conn, start, end, settings)
         average_from = _average_from(conn, start, end)
     mh, ch = (stats.history_series(rows, start, end, granularity) for rows in (worked, opened))
     days = stats.days_in_range(start, end)
@@ -443,7 +443,7 @@ def _full_days(conn, before: date) -> tuple[date, date, set[str]]:
     if since:
         start = max(start, date.fromisoformat(since))
     end = before - timedelta(days=1)
-    kinds = workdays.day_kinds(conn, start, end, settings.holidays)
+    kinds = workdays.day_kinds(conn, start, end, settings)
     days = (start + timedelta(days=i) for i in range((end - start).days + 1))
     return start, end, {d.isoformat() for d in days if workdays.weight(d, kinds) == 1}
 
@@ -480,7 +480,7 @@ def api_work(from_: str | None = Query(None, alias="from"), to: str | None = Non
         rows, colleagues = (_only(f(conn, start, end), ids, "agent_id") for f in (db.work_by_day, db.colleagues))
         average_from = _average_from(conn, start, end)
         typical = _typical(conn, end)
-        kinds = workdays.day_kinds(conn, start, end, settings.holidays)
+        kinds = workdays.day_kinds(conn, start, end, settings)
         since = db.get_state(conn, "customer_messages_since")
     w = stats.work_summary(rows, colleagues, start, end, g)
     found = [{"agent_id": a, "name": _name(names, a), **v, "typical": typical.get(a),
@@ -612,7 +612,7 @@ def api_waiting():
         names = db.agent_names(conn)
         rows = db.open_tickets(conn)
         oldest = min((r["created_at_utc"] for r in rows), default=now_iso)
-        kinds = workdays.day_kinds(conn, db.parse_utc(oldest).astimezone(settings.tz).date(), now.astimezone(settings.tz).date(), settings.holidays)
+        kinds = workdays.day_kinds(conn, db.parse_utc(oldest).astimezone(settings.tz).date(), now.astimezone(settings.tz).date(), settings)
         for r in rows:
             messages = json.loads(r["unanswered"])
             if r["last_reply"] is None:
@@ -749,17 +749,17 @@ def api_calendar(year: int | None = None):
     start, end = date(year, 1, 1), date(year, 12, 31)
     with _conn() as conn:
         overrides = db.list_overrides(conn, start, end)
-        kinds = workdays.day_kinds(conn, start, end, settings.holidays)
+        kinds = workdays.day_kinds(conn, start, end, settings)
     days, months = [], [0] * 12
     d = start
     while d <= end:
         o = overrides.get(d)
         weight = workdays.weight(d, kinds)
         months[d.month - 1] += weight
-        days.append({"day": d.isoformat(), "workday": weight > 0, "weight": weight, "reason": workdays.default_reason(d, settings.holidays),
+        days.append({"day": d.isoformat(), "workday": weight > 0, "weight": weight, "reason": workdays.default_reason(d, settings),
                      "override": o["kind"] if o else None, "note": o["note"] if o else None})
         d += timedelta(days=1)
-    return {"year": year, "days": days, "workdays_by_month": months, "workdays": sum(months)}
+    return {"year": year, "holidays": settings.holidays, "days": days, "workdays_by_month": months, "workdays": sum(months)}
 
 
 @app.put("/api/calendar/{day}", dependencies=[Depends(_json_write_guard)])
@@ -772,7 +772,7 @@ def api_calendar_set(day: str, body: CalendarIn):
         db.set_override(conn, d, body.kind, note)
     log.info("Calendar (local DB): %s set to %s", d, body.kind)
     return {"day": d.isoformat(), "override": body.kind, "note": note,
-            "workday": workdays.WEIGHTS[body.kind] > 0, "weight": workdays.WEIGHTS[body.kind], "reason": workdays.default_reason(d, settings.holidays)}
+            "workday": workdays.WEIGHTS[body.kind] > 0, "weight": workdays.WEIGHTS[body.kind], "reason": workdays.default_reason(d, settings)}
 
 
 @app.delete("/api/calendar/{day}", status_code=204, dependencies=[Depends(_delete_guard)])
@@ -831,10 +831,17 @@ class ConnectionIn(BaseModel):
     AGENT_SEARCH_TERMS: str | None = Field(None, max_length=500)
 
 
+def _hours(text: str) -> str:
+    workdays.parse_hours(text)
+    return text
+
+
 class SettingsIn(ConnectionIn):
     """Only the entries sent are changed; null = back to .env. Unknown ones, such as DB_PATH, are refused."""
     TIMEZONE: str | None = None
-    HOLIDAYS: str | None = Field(None, min_length=1, max_length=500)
+    HOLIDAYS: Literal["italy", "us", "england", "custom", "none"] | None = None
+    WORKDAYS: list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]] | None = Field(None, min_length=1, max_length=7)
+    WORK_HOURS: Annotated[str, Field(max_length=5), AfterValidator(_hours)] | None = None
     SYNC_SECONDS: int | None = Field(None, ge=30, le=3600)
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING"] | None = None
     MAX_REQUESTS_PER_MINUTE: int | None = Field(None, ge=1, le=1000)
@@ -855,7 +862,7 @@ def _editable(s: Settings) -> dict:
     """The API key never leaves the server: only whether there is one."""
     return {**{name: getattr(s, attr) for name, attr in EDITABLE.items()},
             "FRESHDESK_API_KEY": bool(s.api_key), "AGENT_SEARCH_TERMS": ", ".join(s.agent_search_terms),
-            "HOLIDAYS": ", ".join(s.holidays) or "none"}
+            "WORK_HOURS": "{}-{}".format(*s.work_hours)}
 
 
 def _locked(conn) -> set[str]:
@@ -884,11 +891,6 @@ def api_settings_save(body: SettingsIn):
     changes = body.model_dump(exclude_unset=True)
     if changes.get("TIMEZONE") is not None and changes["TIMEZONE"] not in available_timezones():
         raise ApiError(422, "invalid_timezone", "Unknown time zone: write it like Europe/Rome")
-    if changes.get("HOLIDAYS") is not None:
-        try:
-            workdays.parse_holidays(changes["HOLIDAYS"])
-        except ValueError:
-            raise ApiError(422, "invalid_holidays", "Write the days as month-day, e.g. 12-25, separated by commas")
     given = {name: changes[name] for name in ("FRESHDESK_DOMAIN", "FRESHDESK_API_KEY") if changes.get(name)}
     if given:   # tried before saving, and before the locks: Freshdesk may take seconds to answer
         new = _with_connection(given)
@@ -920,6 +922,8 @@ def api_settings_save(body: SettingsIn):
             if changes.keys() & {"FRESHDESK_API_KEY", "AGENT_SEARCH_TERMS"}:
                 db.set_state(conn, "agents_synced_at", None)    # the list of agents is read again at the next sync
         settings = from_saved(read_saved(conn), settings.db_path)    # once it is saved, see secret.decrypt
+    if changes.keys() & {"HOLIDAYS", "WORKDAYS", "WORK_HOURS"} and not limiter.refused:
+        limiter.paused_until = None     # our own pause: the next cycle works it out again with the new hours
     apply_logging(settings)
     log.info("Settings changed from the page (local DB): %s", ", ".join(changes))   # names only: the key is there too
     return api_settings()

@@ -65,7 +65,7 @@ def test_override_changes_average(client):
 
     cal = client.get("/api/calendar?year=2026").json()
     day = {d["day"]: d for d in cal["days"]}
-    assert day["2026-12-19"] == {"day": "2026-12-19", "workday": True, "weight": 1, "reason": "saturday",
+    assert day["2026-12-19"] == {"day": "2026-12-19", "workday": True, "weight": 1, "reason": "rest_day",
                                  "override": "work", "note": "Trade fair"}
     assert day["2026-12-25"]["workday"] is False and day["2026-12-25"]["reason"] == "christmas"
     assert cal["workdays_by_month"][11] == 21 + 1 - 2
@@ -75,16 +75,23 @@ def test_override_changes_average(client):
     assert client.get("/api/calendar?year=2026").json()["workdays_by_month"][11] == 21 - 2
 
 
-def test_public_holidays_are_chosen_in_the_settings(client):
-    def reason(day):
-        return {d["day"]: d for d in client.get("/api/calendar?year=2026").json()["days"]}[day]["reason"]
+def test_holidays_and_working_days_are_chosen_in_the_settings(client):
+    def reasons(*days):
+        cal = client.get("/api/calendar?year=2026").json()
+        return cal["holidays"], *({d["day"]: d for d in cal["days"]}[f"2026-{day}"]["reason"] for day in days)
     average = lambda: [client.get(f"/api/global?{WEEK}").json()[k] for k in ("workdays", "daily_avg")]
-    assert client.put("/api/settings", json={"HOLIDAYS": "italy, 12-15"}).json()["values"]["HOLIDAYS"] == "italy, 12-15"
-    assert (reason("2026-12-15"), reason("2026-12-25"), average()) == ("custom_holiday", "christmas", [4, 1.25])     # past days too
-    assert client.put("/api/calendar/2026-12-15", json={"kind": "work"}).json()["reason"] == "custom_holiday"
+    assert client.put("/api/settings", json={"HOLIDAYS": "us"}).json()["values"]["HOLIDAYS"] == "us"
+    assert reasons("07-03", "12-08") == ("us", "moved_holiday", None)       # past days too
+    for empty in ("none", "custom"):
+        client.put("/api/settings", json={"HOLIDAYS": empty})
+        assert reasons("12-25", "12-19") == (empty, None, "rest_day") and average() == [5, 1.0]
+    # from Sunday to Wednesday: Thursday 17 and Saturday 19 are days off, Sunday 20 is not
+    assert client.put("/api/settings", json={"WORKDAYS": ["sun", "mon", "tue", "wed"]}).json()["values"]["WORKDAYS"] == ["mon", "tue", "wed", "sun"]
+    assert reasons("12-17", "12-20") == ("custom", "rest_day", None) and average() == [4, 1.25]
+    assert client.put("/api/calendar/2026-12-17", json={"kind": "work"}).json()["reason"] == "rest_day"
     assert average() == [5, 1.0]        # the exception wins
-    assert client.put("/api/settings", json={"HOLIDAYS": "none"}).json()["values"]["HOLIDAYS"] == "none"
-    assert reason("2026-12-25") is None
+    client.put("/api/settings", json={"WORKDAYS": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]})
+    assert average() == [7, 0.71]
 
 
 def test_validation(client):

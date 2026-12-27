@@ -24,7 +24,6 @@ AGENTS_REFRESH = timedelta(hours=1)
 BATCH = 500
 ARCHIVE_DAYS = 120                   # Freshdesk archives tickets closed and untouched for this many days and no longer lists them
 STATS_AFTER = timedelta(hours=1)     # after a longer pause it is worth asking for the stats too
-WORK_HOURS = range(7, 20)            # local hours when the other integrations are in use
 
 SYNC_PERCENT = 10                    # of the hourly quota, left by the import to the updates: at the busiest hour they need about 5%
 IMPORT_SPEED = 0.8                   # of the requests per minute; the rest is for the updates, so together they stay within them
@@ -369,15 +368,17 @@ def _quota_saver(settings: Settings, importing: bool):
 
 
 def _off_hours(settings: Settings) -> Callable[[datetime], bool]:
-    """Off hours: nights and non-working days, including the Calendar exceptions. It has its own connection because it
-    outlives the sync: "Refresh agents" follows the same rule."""
+    """Off hours: outside WORK_HOURS and on non-working days, including the Calendar exceptions. It has its own connection
+    because it outlives the sync: "Refresh agents" follows the same rule."""
+    start, end = settings.work_hours
+
     def check(now: datetime) -> bool:
         local = now.astimezone(settings.tz)
-        day = local.date()
-        if local.hour not in WORK_HOURS:
+        if (local.hour - start) % 24 >= ((end - start) % 24 or 24):     # 0-24 = the whole day
             return True
+        day = (local - timedelta(hours=start)).date()   # with 22-6, the hours after midnight belong to the day before
         with closing(db.connect(settings.db_path)) as conn:
-            return not workdays.is_workday(day, workdays.day_kinds(conn, day, day, settings.holidays))
+            return not workdays.is_workday(day, workdays.day_kinds(conn, day, day, settings))
 
     return check
 

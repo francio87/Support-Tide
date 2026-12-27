@@ -22,7 +22,8 @@ load_dotenv(PROJECT_DIR / ".env")
 # where the database with these settings is, ALLOWED_HOSTS, which protects the page itself, and ADMIN_PASSWORD, which is only
 # for the first sign-in (auth.py).
 EDITABLE = {
-    "FRESHDESK_DOMAIN": "domain", "FRESHDESK_API_KEY": "api_key", "TIMEZONE": "timezone", "HOLIDAYS": "holidays", "SYNC_SECONDS": "sync_seconds",
+    "FRESHDESK_DOMAIN": "domain", "FRESHDESK_API_KEY": "api_key", "TIMEZONE": "timezone", "HOLIDAYS": "holidays", "WORKDAYS": "workdays",
+    "WORK_HOURS": "work_hours", "SYNC_SECONDS": "sync_seconds",
     "LOG_LEVEL": "log_level", "AGENT_SEARCH_TERMS": "agent_search_terms", "MAX_REQUESTS_PER_MINUTE": "max_requests_per_minute",
     "QUOTA_RESERVE_PERCENT": "quota_reserve_percent", "QUOTA_RESERVE_OFF_HOURS": "quota_reserve_off_hours",
     "TICKET_BASE_URL": "ticket_base_url", "BOT_AGENT_IDS": "bot_agent_ids",
@@ -36,7 +37,9 @@ class Settings:
     timezone: str
     sync_seconds: int
     db_path: Path
-    holidays: tuple[str, ...] = ("italy",)  # see workdays.parse_holidays
+    holidays: str = "italy"                 # these three: see parse_... in workdays.py
+    workdays: tuple[str, ...] = workdays.WEEKDAYS[:5]
+    work_hours: tuple[int, int] = (7, 20)   # only for the API quota: when the other integrations are in use
     agent_search_terms: list[str] = field(default_factory=list)
     log_level: str = "INFO"
     max_requests_per_minute: int = 120
@@ -75,6 +78,8 @@ def get_settings(saved: Mapping[str, str] = {}) -> Settings:
         api_key=_env("FRESHDESK_API_KEY"),
         timezone=timezone,
         holidays=workdays.parse_holidays(_env("HOLIDAYS", "italy")),
+        workdays=workdays.parse_workdays(_env("WORKDAYS", "mon,tue,wed,thu,fri")),
+        work_hours=workdays.parse_hours(_env("WORK_HOURS", "7-20")),
         sync_seconds=max(30, int(_env("SYNC_SECONDS", "60"))),
         db_path=db_path,
         agent_search_terms=[t.strip() for t in _env("AGENT_SEARCH_TERMS").split(",") if t.strip()],

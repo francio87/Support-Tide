@@ -80,7 +80,7 @@ def test_unknown_host_is_refused(client):
     ("SYNC_SECONDS", "sync_seconds"), ("MAX_REQUESTS_PER_MINUTE", "max_requests_per_minute"),
     ("QUOTA_RESERVE_PERCENT", "quota_reserve_percent"), ("QUOTA_RESERVE_OFF_HOURS", "quota_reserve_off_hours"),
     ("LOG_LEVEL", "log_level"), ("DB_PATH", "db_path"),
-    ("TIMEZONE", "timezone")])
+    ("TIMEZONE", "timezone"), ("HOLIDAYS", "holidays"), ("WORKDAYS", "workdays"), ("WORK_HOURS", "work_hours")])
 def test_empty_setting_uses_the_default(monkeypatch, name, field):
     monkeypatch.delenv(name, raising=False)
     default = getattr(config.get_settings(), field)
