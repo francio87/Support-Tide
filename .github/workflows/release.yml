@@ -31,7 +31,7 @@ jobs:
     needs: checks
     # In a rehearsal the checks are skipped. Forks have no permission to write
     if: ${{ !cancelled() && (needs.checks.result == 'success' || (github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork)) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       packages: write
