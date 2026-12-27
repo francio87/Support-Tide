@@ -955,7 +955,7 @@ def api_agents_refresh(body: ConnectionIn):
             agents = [{"id": id, "name": name} for id, name in db.agent_names(conn).items()]
             return {"agents": agents, "error": db.get_state(conn, "agents_error")}
     except QuotaPaused:
-        raise ApiError(409, "quota_paused", "The Freshdesk API quota has reached the reserve: try again later")
+        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused, so as not to use up the API quota: try again later")
     except FreshdeskError as e:
         raise _freshdesk_error(e.status)
     except httpx.TransportError:
@@ -1025,8 +1025,8 @@ def api_login(body: LoginIn, request: Request, response: Response):
             # an unknown name is not written to the log: people sometimes type the password in the wrong field
             log.warning("Sign-in refused: %s, %s", user["name"] if user else "unknown name", where)
             if db.first_admin(conn):
-                raise ApiError(401, "wrong_login", "Wrong name or password")
-            raise ApiError(401, "wrong_first_login", f"Wrong name or password. At the first sign-in the name is {auth.FIRST_ADMIN} and the "
+                raise ApiError(401, "wrong_login", "Wrong user name or password")
+            raise ApiError(401, "wrong_first_login", f"Wrong user name or password. At the first sign-in the user name is {auth.FIRST_ADMIN} and the "
                            "password is in the server console, or in ADMIN_PASSWORD if it was set", name=auth.FIRST_ADMIN)
         if user["totp"]:
             if not body.code:

@@ -496,7 +496,7 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Seconds between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
 | **Maximum requests per minute**<br>`MAX_REQUESTS_PER_MINUTE` | leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
 | **Hourly quota to keep free, in %**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike. | 40. From 40 to 90 |
-| **Kept free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10. From 10 to 90 |
+| **Quota to keep free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10. From 10 to 90 |
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use: only for the two parts to keep free. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
@@ -735,7 +735,7 @@ With Traefik write `traefik` in place of `nginx`. With `compose.yaml` you only n
 | "Invalid host header" | write the name in `ALLOWED_HOSTS` in `docker/.env`, without `https://` and without the port, then `docker compose up -d`. With nginx or Traefik add `-f`, as [here](#1-the-public-name-and-the-first-start) |
 | "Signing in requires HTTPS…" | open the page with `https://`. If there is no HTTPS yet, see [HTTPS and the proxy](#2-https-and-the-proxy) |
 | "Origin not allowed" | the proxy changes the `Host` header, or loses the port: see the [nginx example](#2-https-and-the-proxy) |
-| "Wrong name or password. At the first sign-in the name is admin…" | nobody has chosen a password yet: look for the last one in the console, or restart to get a new one |
+| "Wrong user name or password. At the first sign-in the user name is admin…" | nobody has chosen a password yet: look for the last one in the console, or restart to get a new one |
 | Password or phone lost, also by the only administrator | see [Lost passwords and phones](#-lost-passwords-and-phones) |
 | "Too many wrong attempts…" for people who made no mistakes | from a new browser the limit is shared by everyone with the same network address: wait 15 minutes. If it happens to people in different places, the proxy is not adding the address to `X-Forwarded-For` |
 | "ADMIN_PASSWORD is not valid" in the log, and it does not start | choose one that follows [the rules](#3-choosing-the-first-password-optional), or leave it empty |
