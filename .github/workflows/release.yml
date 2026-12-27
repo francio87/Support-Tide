@@ -61,6 +61,7 @@ jobs:
           image=ghcr.io/francio87/supporttide
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" "$image-preview@$DIGEST"
+          docker logout ghcr.io  # from here on like any visitor: the image must be public
           for tag in "$VERSION" latest; do
             published=$(docker buildx imagetools inspect "$image:$tag" --format '{{.Manifest.Digest}}')
             echo "$tag: $published, tested: $DIGEST"
