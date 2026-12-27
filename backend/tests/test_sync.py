@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app import db, sync
+from app import db, sync, workdays
 from app.config import Settings
 from app.freshdesk import FreshdeskClient, FreshdeskError
 
@@ -312,15 +312,20 @@ def test_first_start_interrupted_restarts_from_the_same_day():
     assert db.get_state(conn, "complete_since") is not None
 
 
-def test_off_hours_follow_night_weekend_and_calendar(settings):
+def test_off_hours_follow_hours_days_and_calendar(settings):
     conn = db.connect(settings.db_path)
-    off = sync._off_hours(dataclasses.replace(SETTINGS, db_path=settings.db_path))
+    chosen = lambda **changes: sync._off_hours(dataclasses.replace(SETTINGS, db_path=settings.db_path, **changes))
+    off = chosen()
     at = lambda day, hour: sync.datetime(2026, 12, day, hour, tzinfo=ROME)
     assert not off(at(16, 7)) and not off(at(16, 19))               # Wednesday
     assert off(at(16, 6)) and off(at(16, 20)) and off(at(19, 10))   # night, Saturday
     db.set_override(conn, sync.date(2026, 12, 19), "work", None)
     db.set_override(conn, sync.date(2026, 12, 16), "closed", None)
     assert not off(at(19, 10)) and off(at(16, 10))
+    always = chosen(work_hours=(0, 24), workdays=workdays.WEEKDAYS)
+    assert not any(always(at(20, hour)) for hour in range(24)) and always(at(16, 10))       # the Calendar still wins
+    night = chosen(work_hours=(22, 6))      # Friday's shift ends on Saturday morning, Sunday's does not exist
+    assert [night(at(*t)) for t in ((18, 21), (18, 22), (19, 5), (19, 6), (21, 5), (21, 22))] == [True, False, False, True, True, False]
 
 
 @pytest.mark.parametrize("oldest_first, order", [(False, [2, 3, 1]), (True, [2, 1, 3])])

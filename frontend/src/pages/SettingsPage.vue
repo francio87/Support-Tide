@@ -2,7 +2,7 @@
 /* The entries of the .env, which can be changed without a restart. What is saved here is in the local database and takes precedence over the .env. */
 import { computed, ref, watch } from 'vue'
 import { useRefreshAgents, useSaveSettings, useSettings, useStatus } from '@/api/queries'
-import type { SettingChanges, SettingName } from '@/api/types'
+import type { HolidayList, SettingChanges, SettingName, Weekday } from '@/api/types'
 import AppIcon from '@/components/AppIcon.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -29,17 +29,19 @@ const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
     { name: 'MAX_REQUESTS_PER_MINUTE', input: { type: 'number', required: true, min: 1, max: 1000 } },
     { name: 'QUOTA_RESERVE_PERCENT', input: { type: 'number', required: true, min: 40, max: 90 } },
     { name: 'QUOTA_RESERVE_OFF_HOURS', input: { type: 'number', required: true, min: 10, max: 90 } },
+    { name: 'WORK_HOURS' },
   ] },
   { id: 'app', fields: [
     { name: 'TIMEZONE', input: { required: true, list: 'timezones' } },
-    { name: 'HOLIDAYS', input: { pattern: '(\\s*\\d{1,2}-\\d{1,2}\\s*(,|$))*\\s*', maxlength: 400, title: fields.HOLIDAYS.title, placeholder: '06-29, 12-24' } },
+    { name: 'WORKDAYS' },
+    { name: 'HOLIDAYS' },
     { name: 'LOG_LEVEL' },
   ] },
 ]
 const LEVELS = ['DEBUG', 'INFO', 'WARNING']
 const TIMEZONES = Intl.supportedValuesOf('timeZone')
 /** Several controls in one entry: they need a group with a name, not a label. */
-const GROUPS: SettingName[] = ['BOT_AGENT_IDS', 'HOLIDAYS']
+const GROUPS: SettingName[] = ['BOT_AGENT_IDS', 'WORKDAYS', 'WORK_HOURS']
 
 const { data, error, isPending } = useSettings(() => isAdmin.value)
 const { data: status } = useStatus(() => 3000) // the first sync, or an error, must appear right away
@@ -53,7 +55,7 @@ const dirty = computed(() => Object.keys(edits.value).length > 0)
 /** Of the API key we only know whether it is there: the field starts empty. */
 const current = (name: SettingName) => (name === 'FRESHDESK_API_KEY' ? '' : data.value!.values[name])
 const shown = (name: SettingName) => edits.value[name] ?? current(name)
-function edit(name: SettingName, value: string | number[]) {
+function edit(name: SettingName, value: string | number[] | string[]) {
   if (String(value) === String(current(name))) delete edits.value[name]
   else edits.value[name] = value
 }
@@ -68,16 +70,18 @@ watch(() => data.value?.suggest_timezone, (suggest) => {
   if (suggest && !edits.value.TIMEZONE && TIMEZONES.includes(browserZone)) edit('TIMEZONE', browserZone)
 }, { immediate: true })
 
-/* One entry, two controls: "italy, 06-29". The days stay as they are typed. */
-const ITALY = /^italy(, ?)?/
-const holidays = computed(() => String(shown('HOLIDAYS')))
-const italian = computed({ get: () => ITALY.test(holidays.value), set: (on) => editHolidays(on, otherDays.value) })
-const otherDays = computed({ get: () => (holidays.value === 'none' ? '' : holidays.value.replace(ITALY, '')), set: (days) => editHolidays(italian.value, days) })
-const editHolidays = (italy: boolean, days: string) => edit('HOLIDAYS', [italy && 'italy', days.trim() && days].filter(Boolean).join(', ') || 'none')
-/** In words: "06-05" alone could be June or May. */
-const daysText = (value: string) => [...value.matchAll(/(\d{1,2})-(\d{1,2})/g)].map(([, m, d]) => ({ month: Number(m) - 1, date: new Date(2024, Number(m) - 1, Number(d)) }))
-  .filter(({ month, date }) => date.getMonth() === month) // not a day: the server will say so
-  .map(({ date }) => date.toLocaleDateString(locale, { day: 'numeric', month: 'long' })).join(', ')
+/** Monday to Sunday: 1 January 2024 was a Monday. */
+const WEEKDAYS = (['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as Weekday[])
+  .map((id, i) => ({ id, name: new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }) }))
+const dayNames = (days: Weekday[]) => WEEKDAYS.filter((d) => days.includes(d.id)).map((d) => d.name).join(', ')
+const workdays = computed({
+  get: () => shown('WORKDAYS') as Weekday[],
+  set: (days) => edit('WORKDAYS', WEEKDAYS.map((d) => d.id).filter((id) => days.includes(id))), // in order, or ticking a day again would look like a change
+})
+/* One entry, two controls: "7-20". */
+const hour = (h: number | string) => `${String(h).padStart(2, '0')}:00`
+const hours = computed(() => String(shown('WORK_HOURS')).split('-').map(Number) as [number, number])
+const editHour = (i: number, e: Event) => edit('WORK_HOURS', hours.value.with(i, Number((e.target as HTMLSelectElement).value)).join('-'))
 
 const agentsError = computed(() => (check.data.value ? check.data.value.error : status.value?.agents_error))
 
@@ -93,8 +97,10 @@ const isLocked = (name: SettingName) => data.value!.locked.includes(name)
 function defaultText(name: SettingName): string {
   const value = data.value!.defaults[name]
   if (name === 'FRESHDESK_API_KEY') return value ? t.settings.fallbackKey : t.settings.fallbackNoKey
-  if (name === 'HOLIDAYS') return [ITALY.test(String(value)) && t.settings.italianHolidays, daysText(String(value))].filter(Boolean).join(', ') || t.settings.noHolidays
-  return Array.isArray(value) ? names(value) : String(value) || t.settings.fallbackEmpty
+  if (name === 'HOLIDAYS') return t.settings.holidayLists[value as HolidayList]
+  if (name === 'WORKDAYS') return dayNames(value as Weekday[])
+  if (name === 'WORK_HOURS') return String(value).split('-').map(hour).join('–')
+  return Array.isArray(value) ? names(value as number[]) : String(value) || t.settings.fallbackEmpty
 }
 
 const CONNECTION: SettingName[] = ['FRESHDESK_DOMAIN', 'FRESHDESK_API_KEY']
@@ -155,12 +161,18 @@ const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess
               <p class="mt-1.5 text-caption" aria-live="polite">{{ t.settings.excluded(names(bots)) }}</p>
             </template>
           </template>
-          <template v-else-if="f.name === 'HOLIDAYS'">
-            <label class="flex items-center gap-2 py-1"><input v-model="italian" type="checkbox" class="size-4 shrink-0 accent-ink" />{{ t.settings.italianHolidays }}</label>
-            <label class="mt-1.5 flex flex-col gap-1.5">{{ t.settings.otherDays }}
-              <input v-model="otherDays" class="field w-full" spellcheck="false" autocomplete="off" v-bind="f.input" :aria-describedby="`${f.name}-help`" /></label>
-            <p class="mt-1.5 text-caption" aria-live="polite">{{ daysText(otherDays) }}</p>
-          </template>
+          <select v-else-if="f.name === 'HOLIDAYS'" :id="f.name" class="field w-full" :value="shown(f.name)" :aria-describedby="`${f.name}-help`" @change="onInput(f.name, $event)">
+            <option v-for="(label, id) in t.settings.holidayLists" :key="id" :value="id">{{ label }}</option>
+          </select>
+          <div v-else-if="f.name === 'WORKDAYS'" class="flex flex-wrap gap-x-4">
+            <label v-for="d in WEEKDAYS" :key="d.id" class="flex items-center gap-2 py-1"><input v-model="workdays" type="checkbox" :value="d.id" class="size-4 shrink-0 accent-ink" :disabled="workdays.length === 1 && workdays[0] === d.id" />{{ d.name }}</label>
+          </div>
+          <div v-else-if="f.name === 'WORK_HOURS'" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <label v-for="(label, i) in t.settings.hours" :key="i" class="flex items-center gap-2">{{ label }}
+              <select class="field" :value="hours[i]" :aria-describedby="`${f.name}-help`" @change="editHour(i, $event)">
+                <option v-for="h in 24" :key="h" :value="h - 1 + i" :disabled="h - 1 + i === hours[1 - i]">{{ hour(h - 1 + i) }}</option>
+              </select></label>
+          </div>
           <select v-else-if="f.name === 'LOG_LEVEL'" :id="f.name" class="field w-full" :value="shown(f.name)" :aria-describedby="`${f.name}-help`" @change="onInput(f.name, $event)">
             <option v-for="level in new Set([...LEVELS, data.values.LOG_LEVEL])" :key="level">{{ level }}</option>
           </select>
@@ -177,7 +189,10 @@ const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess
             <p v-else class="sr-only" role="status">{{ check.data.value ? checkTip : '' }}</p>
           </template>
 
-          <p :id="`${f.name}-help`" class="mt-1.5 text-caption text-ink-2">{{ fields[f.name].help }}{{ isLocked(f.name) ? ` ${t.settings.locked}` : f.name === 'TIMEZONE' ? ` ${t.settings.chooseZone(edits.TIMEZONE === browserZone && data.suggest_timezone)}` : '' }}</p>
+          <!-- the link only once it is saved: leaving the page loses the changes -->
+          <p v-if="f.name === 'HOLIDAYS' && shown(f.name) === 'custom'" :id="`${f.name}-help`" class="mt-1.5">{{ t.settings.customHolidays }}
+            <RouterLink v-if="!dirty" to="/calendar" class="link">{{ t.pages.calendar }}</RouterLink><template v-else>{{ t.pages.calendar }}</template>.</p>
+          <p v-else :id="`${f.name}-help`" class="mt-1.5 text-caption text-ink-2">{{ fields[f.name].help }}{{ isLocked(f.name) ? ` ${t.settings.locked}` : f.name === 'TIMEZONE' ? ` ${t.settings.chooseZone(edits.TIMEZONE === browserZone && data.suggest_timezone)}` : '' }}</p>
           <template v-if="f.name === 'BOT_AGENT_IDS'">
             <div class="mt-2 flex flex-wrap items-center gap-3">
               <button type="button" class="btn" :disabled="!status?.configured || refresh.isPending.value" @click="refresh.mutate({})"><AppIcon name="refresh" />{{ t.settings.refreshAgents }}</button>

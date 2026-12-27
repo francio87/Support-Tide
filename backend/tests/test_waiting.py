@@ -1,5 +1,5 @@
 """Waiting customers: open tickets where the customer had the last word."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -103,11 +103,12 @@ def test_nearest_deadline(conn, due, fr_due, state):
     assert {t["id"]: t["due_state"] for t in waiting()["tickets"]}[2] == "ok"
 
 
-def test_elapsed_workdays_skips_weekends_and_halves_half_days():
+def test_elapsed_workdays_skips_days_off_and_halves_half_days():
     tz = main.settings.tz
+    weekend = dict.fromkeys((date(2026, 12, 12), date(2026, 12, 13)), "closed")
     at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=tz)
     # Friday 11 at 18:00 -> Monday 14 at 9:00: 6 hours on Friday and 9 on Monday
-    assert workdays.elapsed_workdays(at(11, 18), at(14, 9), tz, {}) == pytest.approx(15 / 24)
+    assert workdays.elapsed_workdays(at(11, 18), at(14, 9), tz, weekend) == pytest.approx(15 / 24)
     assert workdays.elapsed_workdays(at(14, 9), at(16, 9), tz, {}) == pytest.approx(2)
     assert workdays.elapsed_workdays(at(14, 0), at(15, 0), tz, {at(14, 0).date(): "half"}) == pytest.approx(0.5)
 

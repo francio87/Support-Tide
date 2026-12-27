@@ -1,7 +1,7 @@
 """Settings saved from the page: they win over .env, encrypted API key, refused values."""
 import logging
 import stat
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -152,13 +152,23 @@ def test_a_missing_domain_can_be_set_even_with_tickets(client, settings):
     ("FRESHDESK_DOMAIN", "a.freshdesk.com.evil.example"),
     ("FRESHDESK_API_KEY", ""), ("FRESHDESK_API_KEY", "two words"),
     ("TICKET_BASE_URL", "javascript:alert(1)"), ("TICKET_BASE_URL", "https://"), ("TIMEZONE", "Europe/Roma"), ("TIMEZONE", ""),
-    ("HOLIDAYS", "france"), ("HOLIDAYS", "25-12"), ("HOLIDAYS", "02-30"), ("HOLIDAYS", ""),
+    ("HOLIDAYS", "france"), ("HOLIDAYS", "06-29"), ("HOLIDAYS", ""), ("WORKDAYS", []), ("WORKDAYS", ["monday"]),
+    ("WORK_HOURS", "7-7"), ("WORK_HOURS", "7-25"), ("WORK_HOURS", "7"), ("WORK_HOURS", ""),
     ("SYNC_SECONDS", 5), ("QUOTA_RESERVE_PERCENT", 10), ("QUOTA_RESERVE_OFF_HOURS", 5), ("MAX_REQUESTS_PER_MINUTE", 0), ("LOG_LEVEL", "nope"), ("BOT_AGENT_IDS", ["x"]),
     ("DB_PATH", "/tmp/other.db"), ("ALLOWED_HOSTS", "*")])
 def test_refused_values(client, name, value):
     before = main.settings
     put(client, 422, **{name: value})
     assert main.settings is before
+
+
+def test_new_hours_end_our_own_pause_but_not_that_of_freshdesk(client):
+    """Whoever adds the night to the off hours expects the updates to resume."""
+    later = datetime.now(timezone.utc) + timedelta(minutes=30)
+    for refused in (False, True):
+        main.limiter.paused_until, main.limiter.refused = later, refused
+        assert put(client, WORK_HOURS="22-6")["values"]["WORK_HOURS"] == "22-6" and main.settings.work_hours == (22, 6)
+        assert main.limiter.paused_until == (later if refused else None)
 
 
 @pytest.mark.parametrize("domain", ["mycompany", "mycompany.freshdesk.com", "https://mycompany.freshdesk.com/", "http://mycompany"])

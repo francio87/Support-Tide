@@ -233,7 +233,7 @@ Filters: **Include unassigned**, due date, subject or number. Click a column tit
 
 How the wait is counted:
 
-- in **working days**, according to the [Calendar](#-calendar): nights count, weekends and public holidays do not
+- in **working days**, according to the [Calendar](#-calendar): nights count, days off and public holidays do not
 - **reminders do not restart it**, and an internal note does not end it
 - if the ticket was pending or closed, it starts from the message that reopened it
 
@@ -241,7 +241,7 @@ Not in the list: tickets that are pending or waiting on a third party, those ass
 
 ## 📆 Calendar
 
-*Which days are working days.* Averages, typical days and waits are calculated on these days: Monday to Friday, without the public holidays chosen in [Settings](#-settings), plus the exceptions made by an administrator.
+*Which days are working days.* Averages, typical days and waits are calculated on these days: Monday to Friday, or the days chosen in [Settings](#-settings), without the public holidays chosen there, plus the exceptions made by an administrator.
 
 The page shows a whole year, with the working days of each month. Move the mouse over a day to read why it is or is not a working day, and the note if there is one. A dot marks the days changed by an administrator. If a day is wrong, tell them: only administrators can [change it](#-calendar-exceptions).
 
@@ -297,7 +297,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 
 **About averages**
 
-- They count working days only. Work done on weekends and public holidays stays in the total.
+- They count working days only. Work done on days off and public holidays stays in the total.
 - If the period starts before the verified data, they count only from that day on.
 - "Hours of the day" is different: it divides by how many times that weekday falls in the period, public holidays included.
 
@@ -319,7 +319,7 @@ To try it on your own computer, follow the [quick start in the README](../README
 3. **[Connect Freshdesk](#-connecting-freshdesk)**, on the same page. The first sync starts as soon as you save.
 4. **[Exclude the bots](#-bots)**, if an account replies automatically.
 5. **[Import the history](#-importing-history)**: without it, the data starts from the day of the first sync.
-6. **Choose the public holidays** in Settings, if yours are not the Italian ones, and add the closures of your company to the **[Calendar](#-calendar-exceptions)**.
+6. **Choose working days, public holidays and working hours** in Settings, if yours are not Monday to Friday, the Italian ones and 7 to 20, and add the closures of your company to the **[Calendar](#-calendar-exceptions)**.
 7. **[Add the users](#-users-and-roles)** and **[save the groups](#-managing-groups)**. First read [which personal data they will see](#-personal-data).
 
 > [!TIP]
@@ -496,9 +496,11 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Seconds between syncs**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
 | **Maximum requests per minute**<br>`MAX_REQUESTS_PER_MINUTE` | leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
 | **Hourly quota to keep free, in %**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike. | 40. From 40 to 90 |
-| **Kept free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free before 7, from 20 on, and on non-working days | 10. From 10 to 90 |
+| **Kept free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10. From 10 to 90 |
+| **Working hours**<br>`WORK_HOURS` | when the other integrations are in use: only for the two parts to keep free. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
-| **Public holidays**<br>`HOLIDAYS` | the days closed every year: the Italian ones, other days you write as month-day (`12-25`), or both. They apply to past years too | the Italian ones. In `.env`: `italy`, `italy,06-29`, `01-01,12-25` or `none` |
+| **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
+| **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, or **Custom** = none, to [mark by hand](#-calendar-exceptions). They apply to past years too | Italy. In `.env`: `italy`, `us`, `england` or `custom` |
 | **Log detail**<br>`LOG_LEVEL` | `DEBUG`, `INFO` or `WARNING`. `DEBUG` also shows every request | `INFO` |
 
 ### Page or `.env`?
@@ -558,7 +560,8 @@ Click a day in the [Calendar](#-calendar) and choose:
 
 You can add a note, e.g. "morning only". **Restore the normal rule** removes the exception.
 
-- Use it for company closures and for holidays that change date, such as Easter outside Italy. A day closed every year on the same date, such as the feast of your patron saint, is better written once under **Public holidays** in [Settings](#-settings).
+- Use it for company closures, for the feast of your patron saint, and for every public holiday if [Settings](#-settings) says **Custom**. An exception is for one day of one year: mark it again the next year.
+- The dates of the public holidays in the lists are calculated for every year, Easter included. In the United States and in England those on a weekend also close the day they move to. If a law adds one, or one is proclaimed for a single year, mark it here.
 - Past days can be corrected too: averages, typical days and waits update immediately.
 - It applies to everyone: the days off of a single agent cannot be entered.
 
@@ -603,7 +606,7 @@ Freshdesk allows a certain number of requests per hour, **shared with all your o
 - What uses it: at least one request per sync (one for every 100 updated tickets), one for every ticket whose replies must be read, and a few every half hour to check the open tickets. In an import, the ticket list costs twice as much.
 - The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import.
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
-- Outside working hours (before 7, from 20 on, and on non-working days) there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
+- Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
 - If Freshdesk changes the limit, for example from hours to minutes, the dashboard reads it from the answers and adapts; administrators see a notice. The same goes for the lower limits some requests can have.
 - To use less, raise **Seconds between syncs** or the two parts to keep free.
 

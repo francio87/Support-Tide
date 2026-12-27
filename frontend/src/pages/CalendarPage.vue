@@ -18,7 +18,7 @@ const save = useSaveDay()
 const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2024, m, 1).toLocaleDateString(locale, { month: 'long' }))
 const KINDS: Record<DayKind, string> = t.calendar.kinds
 
-const isHoliday = (d: CalendarDay) => d.reason !== null && !['saturday', 'sunday'].includes(d.reason)
+const isHoliday = (d: CalendarDay) => d.reason !== null && d.reason !== 'rest_day'
 
 const months = computed(() => MONTHS.map((name, m) => {
   const days = (data.value?.days ?? []).filter((d) => Number(d.day.slice(5, 7)) === m + 1)
@@ -99,6 +99,7 @@ const saveNote = () => { if (editing.value?.override) set(editing.value.override
 
   <div v-if="!data" class="card px-6 py-14 text-center text-ink-2">{{ isPending ? t.calendar.loading : t.calendar.unavailable(error?.message ?? '') }}</div>
   <div v-else class="flex flex-col gap-6" :class="{ busy: isPlaceholderData }">
+    <p v-if="isAdmin && data.holidays === 'custom'" class="rounded-card bg-fill px-5 py-3.5">{{ t.calendar.customHolidays }}</p>
     <section class="card @container p-6 max-sm:p-4" :aria-label="t.calendar.daysOfYear">
       <div ref="grid" class="grid gap-x-8 gap-y-8 @md:grid-cols-2 @min-[45rem]:grid-cols-3 @min-[60rem]:grid-cols-4 @min-[84rem]:grid-cols-6">
         <div v-for="m in months" :key="m.name" role="group" class="scroll-my-6" :aria-label="`${m.name} ${data.year}`">
@@ -118,7 +119,7 @@ const saveNote = () => { if (editing.value?.override) set(editing.value.override
       <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-caption text-ink-2" :aria-label="t.calendar.legend">
         <li><span class="day work">8</span>{{ KINDS.work }}</li>
         <li><span class="day half changed">8</span>{{ KINDS.half }}</li>
-        <li><span class="day off">8</span>{{ t.calendar.weekend }}</li>
+        <li><span class="day off">8</span>{{ t.holidays.rest_day }}</li>
         <li><span class="day off holiday">8</span>{{ t.calendar.publicHoliday }}</li>
         <li><span class="day off closed changed">8</span>{{ KINDS.closed }}</li>
         <li><span class="day work changed">8</span>{{ t.calendar.dot }}</li>
