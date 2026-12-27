@@ -1,9 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "All of Monday: the hosted app runs only a few times a day, and could miss a shorter time",
   "extends": ["config:best-practices"],
-  "timezone": "Europe/Rome",
-  "schedule": ["* * * * 1"],
   "osvVulnerabilityAlerts": true,
   "docker-compose": {
     "description": "nginx and Traefik there are examples: they follow a moving tag on purpose",
@@ -15,7 +12,8 @@
   },
   "packageRules": [
     {
-      "matchDatasources": ["npm", "pypi"],
+      "description": "A hacked version is usually found out within days. Python and Node do not wait: their images would move without the tests",
+      "matchDatasources": ["npm", "pypi", "github-tags"],
       "matchUpdateTypes": ["major", "minor", "patch"],
       "minimumReleaseAge": "7 days"
     },
