@@ -123,7 +123,7 @@ export const it: Messages = {
       `Import dello storico${day && ` dal ${day}`} interrotto da un errore${error && `: ${error}`}. Per riprenderlo, apri "Importa lo storico" nel menu in alto a destra.`,
     agentsWithoutName: (ids: number[], error: string | null) =>
       `${count(ids.length, 'operatore', 'operatori')} senza nome (id ${ids.join(', ')}). La chiave non può leggere l'elenco operatori${error ? ` (${error})` : ''}: ` +
-      'un amministratore può aggiungere termini di ricerca nelle Impostazioni. Dettagli in data/supporttide.log.',
+      'un amministratore può aggiungere termini di ricerca nelle Impostazioni. Dettagli in data/support-tide.log.',
     pageNotLoaded: 'Pagina non caricata: il server non risponde o la dashboard è stata aggiornata. Ricarica la pagina.',
     importHint: (progress: string) => `${progress || 'Avvio'}\nClicca per seguirlo o interromperlo`,
     backlogHint: "Le risposte di questi ticket non sono ancora state lette da Freshdesk. Vengono lette un po' alla volta, per non superare il limite di richieste.",
@@ -193,8 +193,8 @@ export const it: Messages = {
       title: 'Verifica in due passaggi (2FA)',
       sub: "Facoltativa. Oltre alla password viene richiesto un codice, generato sul telefono da Google Authenticator o da un'app simile.",
       file: (name: string | undefined, codes: string) =>
-        `Codici di recupero di SupportTide per ${name}\nOgni codice può essere usato una volta sola, al posto di quello dell'app.\n\n${codes}\n`,
-      fileName: 'supporttide-codici-di-recupero.txt',
+        `Codici di recupero di Support Tide per ${name}\nOgni codice può essere usato una volta sola, al posto di quello dell'app.\n\n${codes}\n`,
+      fileName: 'support-tide-codici-di-recupero.txt',
       enabled: '2FA attivo.',
       saveCodes: 'Salva questi codici di recupero: non verranno più mostrati. Se perdi il telefono, usane uno per accedere. Ogni codice può essere usato una volta sola.',
       copy: 'Copia',
@@ -739,7 +739,7 @@ export const it: Messages = {
       WORKDAYS: { label: 'Giorni lavorativi', help: 'Seleziona almeno un giorno. Medie, giornate tipiche e attese vengono calcolate solo su questi giorni, anche per il passato.' },
       WORK_HOURS: { label: 'Orario di lavoro',
         help: "Viene usato solo per calcolare la quota API da lasciare libera. Medie e attese vengono calcolate su giorni interi. Per un'azienda sempre aperta, imposta dalle 00:00 alle 24:00. Per un turno di notte, per esempio, dalle 22:00 alle 06:00." },
-      LOG_LEVEL: { label: 'Dettaglio dei log', help: 'I log sono in data/supporttide.log. DEBUG mostra anche ogni richiesta.' },
+      LOG_LEVEL: { label: 'Dettaglio dei log', help: 'I log sono in data/support-tide.log. DEBUG mostra anche ogni richiesta.' },
     },
     keyIsSet: 'Impostata: scrivi qui per sostituirla',
     keyNotSet: 'Non impostata',

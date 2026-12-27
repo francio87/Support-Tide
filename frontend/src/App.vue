@@ -107,7 +107,7 @@ const changeLanguage = (select: HTMLSelectElement) => setLanguage(select.value a
   select.value = language
   errors.page = t.shell.languageNotSaved(e.message)
 })
-const SOURCE = 'https://github.com/francio87/SupportTide'
+const SOURCE = 'https://github.com/francio87/support-tide'
 const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
 </script>
 
@@ -117,7 +117,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
   <header class="z-20 border-b border-line bg-page min-[900px]:sticky min-[900px]:top-0">
     <div class="mx-auto flex max-w-[1520px] flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3 max-sm:gap-x-3 max-sm:px-4 max-sm:pb-0">
       <div class="mr-auto max-sm:min-w-0 max-sm:flex-1 min-[900px]:mr-0 min-[900px]:w-52">
-        <div class="text-lead leading-tight font-semibold tracking-tight"><RouterLink to="/activity" :title="t.shell.goHome"><AppLogo class="mr-1.5 size-5 align-[-4px]" />SupportTide</RouterLink> <span v-if="status" class="text-caption font-normal tracking-normal text-ink-2 max-sm:hidden">{{ status.version }}</span></div>
+        <div class="text-lead leading-tight font-semibold tracking-tight"><RouterLink to="/activity" :title="t.shell.goHome"><AppLogo class="mr-1.5 size-5 align-[-4px]" />Support Tide</RouterLink> <span v-if="status" class="text-caption font-normal tracking-normal text-ink-2 max-sm:hidden">{{ status.version }}</span></div>
         <div class="flex items-center gap-1.5 text-caption text-ink-2">
           <span v-if="sync.spinning" class="size-3 shrink-0 animate-spin rounded-full border-2 border-line border-t-accent" />
           <span v-else class="size-1.5 shrink-0 rounded-full" :style="{ background: sync.color }" />
@@ -191,7 +191,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
     </div>
     <button type="button" class="menu-item" @click="exit"><AppIcon name="exit" />{{ t.auth.signOut }}</button>
     <!-- required by the license: whoever uses the app from the network must find the source of the version they are using -->
-    <p class="mt-2 border-t border-line px-3 pt-2.5 pb-1 text-caption text-ink-2">SupportTide {{ status?.version }} · <a class="link" :href="SOURCE" target="_blank" rel="noopener">{{ t.shell.source }}</a></p>
+    <p class="mt-2 border-t border-line px-3 pt-2.5 pb-1 text-caption text-ink-2">Support Tide {{ status?.version }} · <a class="link" :href="SOURCE" target="_blank" rel="noopener">{{ t.shell.source }}</a></p>
   </div>
   <BackfillDialog />
   <TooltipHost />

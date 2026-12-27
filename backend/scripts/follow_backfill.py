@@ -33,7 +33,7 @@ def follow(http: httpx.Client, day: str) -> int:
     try:
         state()
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        print(f"SupportTide is not answering on {http.base_url.host}:{http.base_url.port}: "
+        print(f"Support Tide is not answering on {http.base_url.host}:{http.base_url.port}: "
               "another program, or another version of it, may be using the port.")
         return 1
     r = http.post("/backfill", json={"from": day})
@@ -54,7 +54,7 @@ def follow(http: httpx.Client, day: str) -> int:
             time.sleep(2)
             b = state()
         except KeyboardInterrupt:
-            r = http.delete("/backfill", headers={"X-Requested-With": "supporttide"})
+            r = http.delete("/backfill", headers={"X-Requested-With": "support-tide"})
             if r.is_error:
                 print(f"\n{error(r)}")
                 return 1
@@ -81,7 +81,7 @@ def main(transport: httpx.BaseTransport | None = None) -> int:
             print("\nThe app no longer answers: if it was closed, the import has stopped and saved.")
             return 1
         except ValueError:  # reply not in JSON: internal server error
-            print("\nServer error: the details are in data/supporttide.log")
+            print("\nServer error: the details are in data/support-tide.log")
             return 1
         except KeyboardInterrupt:
             print()

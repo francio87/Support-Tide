@@ -4,7 +4,7 @@ import os
 import tempfile
 from datetime import timedelta
 
-_tmp = tempfile.mkdtemp(prefix="supporttide-test-")
+_tmp = tempfile.mkdtemp(prefix="support-tide-test-")
 os.environ["DB_PATH"] = os.path.join(_tmp, "test.db")
 os.environ["FRESHDESK_DOMAIN"] = ""
 os.environ["FRESHDESK_API_KEY"] = ""

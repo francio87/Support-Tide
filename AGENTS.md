@@ -1,4 +1,4 @@
-# SupportTide: notes for whoever changes the code
+# Support Tide: notes for whoever changes the code
 
 Purpose, startup and use of the Dev Container are in the [README](README.md); what the app does, page by page, is in the [guide](docs/GUIDE.md). What has changed, version by version, is in the [CHANGELOG](CHANGELOG.md). Here there are only the rules that the code does not make obvious, the choices already made and, at the end, the [known limits](#known-limits).
 
@@ -26,11 +26,11 @@ In the Dev Container, with `dc` in front (see the README):
 - `./test.sh`, or a single file: `./test.sh tests/test_work.py`
 - `npm --prefix frontend test` and `npm --prefix frontend run build` (also checks the types)
 
-**Every version is written exactly**, so that nothing changes unless someone decides it: base images with their digest, Python libraries with their hashes, npm packages, actions, Dev Container. [Renovate](.github/renovate.json) proposes the updates once a week, and never merges them. For the Python libraries write the version in `requirements.in` or `requirements-dev.in`, then run the command at the top of both `.txt` files from `backend/`: never edit the `.txt` by hand. The Docker image only installs `requirements.txt`. nginx and Traefik in `docker/` are examples: their tags move on purpose.
+**Every version is written exactly**, so that nothing changes unless someone decides it: base images with their digest, Python libraries with their hashes, npm packages, actions, Dev Container. [Renovate](.github/renovate.json) proposes the updates and never merges them: libraries and actions 3 days after they come out, base images and security fixes at once. For the Python libraries write the version in `requirements.in` or `requirements-dev.in`, then run the command at the top of both `.txt` files from `backend/`: never edit the `.txt` by hand. The Docker image only installs `requirements.txt`. nginx and Traefik in `docker/` are examples: their tags move on purpose.
 
-**What Renovate cannot read, it skips without saying so**: the options of that command need the `=`, and in the workflows the versions of Python and Node are written in the step itself, never in a matrix. The Python of the Dev Container is part of the name of its image: a new one, such as 3.16, is written by hand. The packages needed by ours move only with them, or for a security fix: refreshing them all every week would skip the 7 days of waiting, which are there because a hacked package is usually found out within days.
+**What Renovate cannot read, it skips without saying so**: the options of that command need the `=`, and in the workflows the versions of Python and Node are written in the step itself, never in a matrix. The Python of the Dev Container is part of the name of its image: a new one, such as 3.16, is written by hand. The packages needed by ours move only with them, or for a security fix: refreshing them all every week would skip the 3 days of waiting, which are there because a hacked package is often found out within days.
 
-**The image is reproducible**: the same commit gives the same digest, and `checks.yml` builds it twice to prove it. This is why there is no `apk upgrade`: the security fixes of Alpine arrive with the digest of the Python image, which Renovate updates without the 7 days. The image does not check the types of the interface: the checks do. The image is Alpine and the Dev Container is not: tests that pass there do not prove that the image works, so the checks also start it, on Intel and ARM, with the real `docker/compose.yaml`.
+**The image is reproducible**: the same commit gives the same digest, and `checks.yml` builds it twice to prove it. This is why there is no `apk upgrade`: the security fixes of Alpine arrive with the digest of the Python image, which Renovate updates without the 3 days. The image does not check the types of the interface: the checks do. The image is Alpine and the Dev Container is not: tests that pass there do not prove that the image works, so the checks also start it, on Intel and ARM, with the real `docker/compose.yaml`.
 
 **Speed is measured, not guessed**: `backend/tests/bench.py` compares two versions of the app on the same made-up data, also with 20 people at once and ten times the tickets (`--scale 10`). A change made for speed stays only if the numbers move well beyond those of a version against itself. A page must answer within one second.
 
@@ -127,6 +127,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **API key**: never in replies or logs. In the database it is encrypted with Fernet; the random secret is in a file named after the database plus `.key` (`0600`) and is renewed every time the key is saved, so it does not open old copies of the database. The new one starts as `.key.new` and replaces the previous one only when `secret.decrypt` reads the key back from the database: an interrupted save does not lose it. It protects copies of the database alone, not from whoever has all of `data/`: a backup must not contain both. If the secret is missing, the key in `.env` applies.
 
 ## Conventions
+- **The name**: "Support Tide" where people read it, `support-tide` in addresses, images, containers and files. In Python names, where a hyphen is not allowed, `support_tide`.
 - Interface, comments, commits, pull requests and documentation in plain, simple English. The interface is also in Italian: see "Languages".
 - Work on a branch, with a pull request to `main`.
 - Every change to a calculation has a test and updates the rules above.
@@ -137,10 +138,10 @@ The app answers two questions: in the morning, who has customers without a reply
 - Version only in `backend/app/__init__.py`.
 - **To make a release**: a pull request that changes the version there and turns the title of its section in the CHANGELOG into exactly `## X.Y.Z`. After the merge `release.yml` publishes image, tag and release, with that section as the text: its links must be complete addresses. With any other title, such as `## X.Y.Z, not released yet`, nothing comes out. If it fails halfway, run it again: it starts over as long as the tag does not exist. If it says that the image cannot be read, the package is private: make it public in its settings on GitHub, then run it again.
 - **Servers get an update only with a release**: merging a pull request of Renovate is not enough. After a security fix, make a new version right away.
-- **Two packages on ghcr.io**: `supporttide` only for the releases, never cleaned up; `supporttide-preview` for the tests, `pr-N` and `main`, deleted after 30 days. A release copies the image already tested, with the same digest: it does not build it again.
-- **The compose files in `docker/` download `supporttide:latest`**, while whoever updates takes them from `main`: a change there must also work with the last released image.
+- **Two packages on ghcr.io**: `support-tide` only for the releases, never cleaned up; `support-tide-preview` for the tests, `pr-N` and `main`, deleted after 30 days. A release copies the image already tested, with the same digest: it does not build it again.
+- **The compose files in `docker/` download `support-tide:latest`**, while whoever updates takes them from `main`: a change there must also work with the last released image.
 - **A single time zone, `TIMEZONE`**, in the browser too: the counts per day must be the same for whoever looks. In the interface the day of an instant is obtained with `dayOf`, never with `isoDay(new Date(...))`, which uses the browser's time zone. In the database instants are seconds since 1970, in UTC; `day` (days since 1970) and `hour` are already computed in `TIMEZONE`.
-- Log in `data/supporttide.log`, times in the `TIMEZONE` time zone; `LOG_LEVEL=DEBUG` also shows every request.
+- Log in `data/support-tide.log`, times in the `TIMEZONE` time zone; `LOG_LEVEL=DEBUG` also shows every request.
 
 ## Known limits
 - The week always starts on Monday, whatever `WORKDAYS` says: for those who work from Sunday to Thursday averages and waits are right, but in the periods and charts by week Sunday goes with the days before it.

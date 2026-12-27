@@ -1,4 +1,4 @@
-"""Logs to the console and to a rotating file, data/supporttide.log."""
+"""Logs to the console and to a rotating file, data/support-tide.log."""
 from __future__ import annotations
 
 import logging
@@ -34,17 +34,17 @@ def apply_logging(settings: Settings) -> None:
 
 def setup_logging(settings: Settings) -> None:
     root = logging.getLogger()
-    if getattr(root, "_supporttide", False):
+    if getattr(root, "_support_tide", False):
         return
     console = logging.StreamHandler()
     # same look as the uvicorn lines: colored level if the console is a terminal
     console.setFormatter(DefaultFormatter("%(levelprefix)s %(asctime)s %(message)s", datefmt="%H:%M:%S",
                                           use_colors=sys.stderr.isatty()))
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    file = RotatingFileHandler(settings.db_path.parent / "supporttide.log",
+    file = RotatingFileHandler(settings.db_path.parent / "support-tide.log",
                                maxBytes=2_000_000, backupCount=3, encoding="utf-8")
     file.setFormatter(logging.Formatter(FORMAT))
     root.addHandler(console)
     root.addHandler(file)
     apply_logging(settings)
-    root._supporttide = True
+    root._support_tide = True

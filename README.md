@@ -1,6 +1,6 @@
 <img src="docs/images/logo.svg" alt="" width="72" align="left">
 
-# SupportTide
+# Support Tide
 
 Self-hosted, read-only dashboard for Freshdesk: see at a glance **which customers are waiting for a reply** and **how the team's workload is going**.
 
@@ -48,8 +48,8 @@ Every minute the server downloads from Freshdesk the tickets that changed and th
 You need git, Python 3.11 or later with `venv` (on Debian and Ubuntu: `apt install git python3-venv`) and Node 26 LTS (22.18+ and 24.11+ work too). To avoid installing them, use the [Dev Container](#-developer-guide) or [Docker](docs/GUIDE.md#-installing-on-a-server).
 
 ```bash
-git clone https://github.com/francio87/SupportTide.git
-cd SupportTide
+git clone https://github.com/francio87/support-tide.git
+cd support-tide
 ./run.sh                          # then open http://127.0.0.1:8000; stop it with Ctrl+C
 ```
 1. Sign in as `admin` with the temporary password shown in the console, and choose your own.
@@ -112,6 +112,6 @@ Code structure, calculation rules and conventions are in [AGENTS.md](AGENTS.md),
 ## 📄 License
 Copyright (C) 2026 francio87, margit86
 
-SupportTide is free software: you can use it, change it and share it under version 3 of the [GNU Affero General Public License](LICENSE). It comes without any warranty. If you change it and let other people use it over a network, you must offer them the source code of your version: the link is at the bottom of the user menu, `SOURCE` in `frontend/src/App.vue`.
+Support Tide is free software: you can use it, change it and share it under version 3 of the [GNU Affero General Public License](LICENSE). It comes without any warranty. If you change it and let other people use it over a network, you must offer them the source code of your version: the link is at the bottom of the user menu, `SOURCE` in `frontend/src/App.vue`.
 
-SupportTide is an independent project: it is not affiliated with Freshworks, nor endorsed by it. Freshdesk is a trademark of Freshworks Inc.
+Support Tide is an independent project: it is not affiliated with Freshworks, nor endorsed by it. Freshdesk is a trademark of Freshworks Inc.

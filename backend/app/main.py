@@ -112,7 +112,7 @@ async def lifespan(_: FastAPI):
         db.set_bots(conn, settings.bot_agent_ids)
         empty = db.get_state(conn, "tickets_updated_since") is None
         auth.prepare_first_admin(conn)
-    log.info("Starting SupportTide %s: domain=%s.freshdesk.com, DB=%s, sync every %ss", VERSION,
+    log.info("Starting Support Tide %s: domain=%s.freshdesk.com, DB=%s, sync every %ss", VERSION,
              settings.domain or "?", settings.db_path, settings.sync_seconds)
     if not settings.configured:
         log.warning("Freshdesk is not configured: enter the domain and API key in the Settings page, or in .env")
@@ -155,7 +155,7 @@ def _authorize(request: Request) -> None:
 
 # no /docs: it loads scripts from a CDN, which the Content-Security-Policy blocks. Nor /openapi.json, which would stay public
 # max_body_size: the body is read into memory before asking who sends it
-app = FastAPI(title="SupportTide", lifespan=lifespan, openapi_url=None, dependencies=[Depends(_authorize)], max_body_size=64 * 1024)
+app = FastAPI(title="Support Tide", lifespan=lifespan, openapi_url=None, dependencies=[Depends(_authorize)], max_body_size=64 * 1024)
 # before security_headers, which sends every answer in pieces: outside it the small ones would be compressed too
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)
 # another site can point its own name to 127.0.0.1 (DNS rebinding): only known names get an answer
@@ -670,7 +670,7 @@ def _json_write_guard(request: Request) -> None:
 
 def _delete_guard(request: Request) -> None:
     _same_origin(request)
-    if request.headers.get("x-requested-with") != "supporttide":
+    if request.headers.get("x-requested-with") != "support-tide":
         raise HTTPException(403, "Invalid request")
 
 
@@ -1232,7 +1232,7 @@ def api_export(agents: str | None = None, from_: str | None = Query(None, alias=
                    + [h["all"]["values"][i], h["created"]["values"][i], h["unassigned"]["values"][i]])
     w.writerow(["TOTAL"] + [s["total"] for s in h["series"]]
                + [h["all"]["total"], h["created"]["total"], h["unassigned"]["total"]])
-    filename = f"supporttide_{m}_{g}_{start}_{end}.csv"
+    filename = f"support-tide_{m}_{g}_{start}_{end}.csv"
     return Response(
         content="﻿" + buf.getvalue(),  # BOM, so that Excel opens it correctly
         media_type="text/csv; charset=utf-8",

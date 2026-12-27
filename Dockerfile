@@ -9,7 +9,7 @@ RUN (npm ci && npx vite build || { npm ci && npx vite build; }) && rm -rf node_m
 
 # 2. final image: Python only
 FROM docker.io/library/python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
-LABEL org.opencontainers.image.source=https://github.com/francio87/SupportTide \
+LABEL org.opencontainers.image.source=https://github.com/francio87/support-tide \
   org.opencontainers.image.licenses=AGPL-3.0-only
 WORKDIR /srv
 # --chmod: with a strict umask on the build computer, the app, which is not root, could not read its own files

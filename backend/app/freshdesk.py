@@ -333,7 +333,7 @@ def make_http_client(domain: str, api_key: str, transport: httpx.BaseTransport |
     return httpx.Client(
         base_url=f"https://{domain}.freshdesk.com/api/v2",
         auth=(api_key, "X"),
-        headers={"Accept": "application/json", "User-Agent": "supporttide/1.0 (read-only)"},
+        headers={"Accept": "application/json", "User-Agent": "support-tide/1.0 (read-only)"},
         timeout=httpx.Timeout(30.0),
         event_hooks={"request": [_enforce_read_only]},
         transport=transport,

@@ -1,4 +1,4 @@
-# Deletes the trial images older than 30 days. The released ones are in another package, supporttide, and stay.
+# Deletes the trial images older than 30 days. The released ones are in another package, support-tide, and stay.
 name: Cleanup
 
 on:
@@ -19,7 +19,7 @@ jobs:
         shell: bash  # written here it also stops when a command before a | fails
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSIONS: /users/francio87/packages/container/supporttide-preview/versions
+          VERSIONS: /users/francio87/packages/container/support-tide-preview/versions
         run: |
           if ! gh api --paginate --slurp "$VERSIONS?per_page=100" > versions.json 2> error.txt; then
             cat error.txt

@@ -81,7 +81,7 @@ export const en = {
       `History import${day && ` from ${day}`} stopped by an error${error && `: ${error}`}. To resume it, open "Import history" in the top-right menu.`,
     agentsWithoutName: (ids: number[], error: string | null) =>
       `${count(ids.length, 'agent', 'agents')} without a name (id ${ids.join(', ')}). The key cannot read the agent list${error ? ` (${error})` : ''}: ` +
-      'an administrator can add search terms in Settings. Details in data/supporttide.log.',
+      'an administrator can add search terms in Settings. Details in data/support-tide.log.',
     pageNotLoaded: 'Page not loaded: the server is not responding or the dashboard has been updated. Reload the page.',
     importHint: (progress: string) => `${progress || 'Starting'}\nClick to follow or stop it`,
     backlogHint: 'The replies to these tickets have not been read from Freshdesk yet. They are read a few at a time, to stay within the request limit.',
@@ -150,8 +150,8 @@ export const en = {
       title: 'Two-step verification (2FA)',
       sub: 'Optional. Besides the password, you are asked for a code generated on your phone by Google Authenticator or a similar app.',
       file: (name: string | undefined, codes: string) =>
-        `SupportTide recovery codes for ${name}\nEach code can be used only once, in place of the one from the app.\n\n${codes}\n`,
-      fileName: 'supporttide-recovery-codes.txt',
+        `Support Tide recovery codes for ${name}\nEach code can be used only once, in place of the one from the app.\n\n${codes}\n`,
+      fileName: 'support-tide-recovery-codes.txt',
       enabled: '2FA is on.',
       saveCodes: 'Save these recovery codes: they will not be shown again. If you lose your phone, use one to sign in. Each code can be used only once.',
       copy: 'Copy',
@@ -701,7 +701,7 @@ export const en = {
       WORKDAYS: { label: 'Working days', help: 'Select at least one day. Averages, typical days and waits are calculated only on these days, in the past too.' },
       WORK_HOURS: { label: 'Working hours',
         help: 'Only used to calculate the API quota to keep free. Averages and waits are calculated on whole days. For a company that is always open, set 00:00 to 24:00. For a night shift, for example, 22:00 to 06:00.' },
-      LOG_LEVEL: { label: 'Log detail', help: 'Logs are in data/supporttide.log. DEBUG also shows every request.' },
+      LOG_LEVEL: { label: 'Log detail', help: 'Logs are in data/support-tide.log. DEBUG also shows every request.' },
     },
     keyIsSet: 'Set: type here to replace it',
     keyNotSet: 'Not set',

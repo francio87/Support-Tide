@@ -34,7 +34,7 @@ MAX_CODE_FAILURES, MAX_DAILY_CODE_FAILURES, DAY = 10, 30, 24 * 3600
 MIN_PASSWORD, MAX_PASSWORD = 15, 128
 FIRST_ADMIN = "admin"
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
-LOCAL_COOKIE = "supporttide"
+LOCAL_COOKIE = "support-tide"
 
 # --- passwords ------------------------------------------------------------------
 _COST = 2**15, 8, 3  # scrypt N, r, p: 32 MB and about 0.2 seconds. Saved with the hash: they can be raised later
@@ -83,7 +83,7 @@ def password_problem(name: str, password: str, symbol: bool = True) -> ApiError 
         return ApiError(422, "password_spaces", "The password cannot contain spaces: use a hyphen to separate words")
     text = password.casefold()
     named = any(len(part) > 3 and part in text for part in name.casefold().split())  # even just the surname
-    if named or "supporttide" in text or len(set(text)) < 5:
+    if named or "supporttide" in "".join(filter(str.isalnum, text)) or len(set(text)) < 5:
         return ApiError(422, "password_too_easy",
                         "Password too easy: do not use the user name, the name of the app or a few repeated characters")
     if symbol and not any(unicodedata.category(c)[0] in "PS" for c in password):  # punctuation and symbols
@@ -113,7 +113,7 @@ def prepare_first_admin(conn: sqlite3.Connection) -> None:
         log.warning("First sign-in: enter as %s with the password in ADMIN_PASSWORD, then change it", FIRST_ADMIN)
         return
     line = "═" * 68
-    # print and not log: the password must not end up in supporttide.log
+    # print and not log: the password must not end up in support-tide.log
     print(f"""
   {line}
    FIRST SIGN-IN
@@ -271,7 +271,7 @@ def start_totp(conn: sqlite3.Connection, db_path: Path, user: sqlite3.Row) -> di
     seed = secrets.token_hex(16)
     key = base64.b32encode(_totp_key(db_path, seed, create=True)).decode()
     db.start_totp(conn, user["id"], seed)
-    return {"secret": key, "uri": f"otpauth://totp/SupportTide:{quote(user['name'], safe='')}?secret={key}&issuer=SupportTide"}
+    return {"secret": key, "uri": f"otpauth://totp/Support%20Tide:{quote(user['name'], safe='')}?secret={key}&issuer=Support%20Tide"}
 
 
 def _matching_step(conn: sqlite3.Connection, db_path: Path, user_id: int, code: str) -> int | None:

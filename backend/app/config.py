@@ -65,7 +65,7 @@ def get_settings(saved: Mapping[str, str] = {}) -> Settings:
         """A line left empty counts as missing."""
         return saved.get(name, os.getenv(name, "")).strip() or default
 
-    db_path = Path(_env("DB_PATH", "data/supporttide.db"))
+    db_path = Path(_env("DB_PATH", "data/support-tide.db"))
     if not db_path.is_absolute():
         db_path = PROJECT_DIR / db_path
     domain = _env("FRESHDESK_DOMAIN")
