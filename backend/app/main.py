@@ -905,7 +905,7 @@ def api_settings_save(body: SettingsIn):
             if changes.keys() & {"FRESHDESK_DOMAIN", "TIMEZONE"} and not db.has_tickets(conn):
                 # the tickets on their way would belong to the previous account, or time zone
                 if _syncing or (backfill_job.state(settings) or {}).get("running"):
-                    raise ApiError(409, "sync_running", "An update or an import is running: try again shortly")
+                    raise ApiError(409, "sync_running", "An update or a history import is running: try again shortly")
                 # start again from midnight in the new time zone: earlier days were not downloaded, so they are not verified either
                 for key in ("tickets_updated_since", "complete_since", "complete_pending"):
                     db.set_state(conn, key, None)

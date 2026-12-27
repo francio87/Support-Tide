@@ -78,7 +78,7 @@ export const it: Messages = {
     domain_not_found: () => 'Non esiste un Freshdesk con questo dominio',
     freshdesk_unavailable: (p) => `Freshdesk non risponde come previsto (${p.answer || 'nessuna connessione'}): riprova tra poco`,
     quota_paused: () => 'La quota API di Freshdesk ha raggiunto la riserva: riprova più tardi',
-    sync_running: () => 'Aggiornamento o import in corso: riprova tra poco',
+    sync_running: () => 'Aggiornamento o import dello storico in corso: riprova tra poco',
     https_required: () => 'Per accedere è necessario HTTPS: senza, qualcuno in rete potrebbe leggere la password. Apri la pagina con https://',
     wrong_login: () => 'Nome o password non validi',
     wrong_first_login: (p) =>
@@ -222,7 +222,7 @@ export const it: Messages = {
     sub: (name: string | undefined, role: string) => `${name}, ${role.toLowerCase()}`,
   },
   users: {
-    sub: 'Utenti che possono accedere alla dashboard. Tutti vedono gli stessi dati. Gli amministratori possono anche gestire gruppi, Calendario, impostazioni, import e utenti.',
+    sub: 'Utenti che possono accedere alla dashboard. Tutti vedono gli stessi dati. Gli amministratori possono anche gestire gruppi, Calendario, impostazioni, import dello storico e utenti.',
     adminOnly: 'Solo un amministratore può gestire gli utenti.',
     add: 'Aggiungi un utente',
     addHint: 'Viene generata una password temporanea, da cambiare al primo accesso.',
@@ -713,7 +713,7 @@ export const it: Messages = {
     adminOnly: 'Solo un amministratore può vedere e cambiare le impostazioni.',
     loading: 'Caricamento…',
     unavailable: (error: string) => `Impostazioni non disponibili: ${error}`,
-    importRunning: "L'import in corso continuerà con le impostazioni precedenti.",
+    importRunning: "L'import dello storico in corso continuerà con le impostazioni precedenti.",
     cards: { freshdesk: 'Freshdesk', agents: 'Operatori', sync: 'Raccolta dei dati', app: 'Applicazione' },
     fields: {
       FRESHDESK_DOMAIN: { label: 'Dominio', help: 'Per https://miaazienda.freshdesk.com inserisci miaazienda.',
@@ -729,9 +729,9 @@ export const it: Messages = {
         help: 'Da compilare solo se alcuni operatori compaiono come "Agent 123…", perché la API key non è di un amministratore. Inserisci parti di nomi o email, di almeno 2 lettere, separate da virgole.' },
       SYNC_SECONDS: { label: "Secondi tra un aggiornamento e l'altro", help: 'Da 30 a 3600.' },
       MAX_REQUESTS_PER_MINUTE: { label: 'Numero massimo di richieste al minuto',
-        help: "Il limite di Freshdesk è condiviso da tutto l'account: lascia spazio alle altre integrazioni. Questo numero comprende sia gli aggiornamenti sia l'import." },
+        help: "Il limite di Freshdesk è condiviso da tutto l'account: lascia spazio alle altre integrazioni. Questo numero comprende sia gli aggiornamenti sia l'import dello storico." },
       QUOTA_RESERVE_PERCENT: { label: 'Quota oraria da lasciare libera, in %',
-        help: "Da 40 a 90. Quando la quota disponibile si avvicina a questo valore, aggiornamenti e import rallentano. Quando lo raggiunge, vengono messi in pausa fino all'ora successiva." },
+        help: "Da 40 a 90. Quando la quota disponibile si avvicina a questo valore, gli aggiornamenti e l'import dello storico rallentano. Quando lo raggiunge, vengono messi in pausa fino all'ora successiva." },
       QUOTA_RESERVE_OFF_HOURS: { label: 'Da lasciare libera fuori orario, in %',
         help: 'Da 10 a 90. Viene usata fuori dall\'orario di lavoro e nei giorni non lavorativi. Se è più bassa del valore normale, viene raggiunta gradualmente nel corso dell\'ora.' },
       TIMEZONE: { label: 'Fuso orario', help: 'Serve a calcolare giorni e ore.' },

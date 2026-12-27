@@ -178,7 +178,7 @@ export const en = {
     sub: (name: string | undefined, role: string) => `${name}, ${role.toLowerCase()}`,
   },
   users: {
-    sub: 'Users who can sign in to the dashboard. Everyone sees the same data. Administrators can also manage groups, the Calendar, settings, imports and users.',
+    sub: 'Users who can sign in to the dashboard. Everyone sees the same data. Administrators can also manage groups, the Calendar, settings, history imports and users.',
     adminOnly: 'Only an administrator can manage users.',
     add: 'Add a user',
     addHint: 'A temporary password is generated, to be changed at the first sign-in.',
@@ -674,7 +674,7 @@ export const en = {
     adminOnly: 'Only an administrator can see and change the settings.',
     loading: 'Loading…',
     unavailable: (error: string) => `Settings not available: ${error}`,
-    importRunning: 'The import in progress will continue with the previous settings.',
+    importRunning: 'The history import in progress will continue with the previous settings.',
     cards: { freshdesk: 'Freshdesk', agents: 'Agents', sync: 'Data collection', app: 'Application' },
     /** by name of the setting: label and help for each */
     fields: {
@@ -691,9 +691,9 @@ export const en = {
         help: 'Only needed if some agents are shown as "Agent 123…", because the API key does not belong to an administrator. Enter parts of names or emails, at least 2 letters each, separated by commas.' },
       SYNC_SECONDS: { label: 'Seconds between updates', help: 'From 30 to 3600.' },
       MAX_REQUESTS_PER_MINUTE: { label: 'Maximum requests per minute',
-        help: 'The Freshdesk limit is shared by the whole account: leave room for the other integrations. This number includes both updates and imports.' },
+        help: 'The Freshdesk limit is shared by the whole account: leave room for the other integrations. This number includes both the updates and the history import.' },
       QUOTA_RESERVE_PERCENT: { label: 'Hourly quota to keep free, in %',
-        help: 'From 40 to 90. When the available quota gets close to this value, updates and imports slow down. When it reaches it, they are paused until the next hour.' },
+        help: 'From 40 to 90. When the available quota gets close to this value, the updates and the history import slow down. When it reaches it, they are paused until the next hour.' },
       QUOTA_RESERVE_OFF_HOURS: { label: 'Kept free outside working hours, in %',
         help: 'From 10 to 90. Used outside working hours and on non-working days. If it is lower than the normal value, it is reached gradually during the hour.' },
       TIMEZONE: { label: 'Time zone', help: 'Used to work out days and hours.' },
