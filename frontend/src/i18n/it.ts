@@ -8,7 +8,7 @@ export const it: Messages = {
   },
   metrics: {
     taken: { label: 'Primo intervento', unit: 'ticket al primo intervento',
-      desc: "Ticket su cui l'operatore ha lavorato per la prima volta, anche se aperti nei giorni precedenti. Sono inclusi quelli in cui ha approvato la risposta del bot, mettendo il ticket in sospeso o risolvendolo." },
+      desc: "Ticket su cui l'operatore ha lavorato per la prima volta, anche se aperti nei giorni precedenti. Sono inclusi quelli in cui ha valutato la risposta del bot, mettendo il ticket in sospeso o risolvendolo." },
     old: { label: 'Già seguiti', unit: 'ticket già seguiti',
       desc: "Ticket a cui l'operatore ha risposto e su cui aveva già lavorato in un giorno precedente." },
     worked: { label: 'Lavorati', unit: 'ticket lavorati',
@@ -34,7 +34,7 @@ export const it: Messages = {
   unassigned: 'Non assegnati',
   tags: {
     new: 'Primo intervento', old: 'Già seguito', from_colleague: '⇄ Preso da collega', support: 'Supporto a collega', reopened: 'Riaperto dal cliente',
-    bot: 'Risposta del bot approvata',
+    bot: 'Risposta del bot valutata',
   },
   roles: { admin: 'Amministratore', viewer: 'Sola lettura' },
   holidays: {
