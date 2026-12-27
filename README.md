@@ -81,10 +81,12 @@ dcdown() { podman rm -f $(podman ps -aq --filter label=devcontainer.local_folder
 | `dcstop && dcup` | restarts everything, e.g. after `git pull` or a change to `.env` |
 | `dcdown` | deletes the container, not the project files |
 | `dc bash` | opens a terminal in the container |
-| `dc tail -f data/startup.log` | shows the server messages |
+| `dc tail -f data-dev/startup.log` | shows the server messages |
+| `dcstop && rm -r data-dev && dcup` | starts again from an empty installation: it deletes tickets, users, settings and logs |
 
-**2. First start**: `dcup`, then `dc cat data/startup.log` for the temporary password of `admin`. Domain and API key as above.
-- If `dcup` stops with an error or the page does not open, the reason is on the screen or in `data/startup.log`. Then `dcstop && dcup` tries again: whatever is missing is installed again.
+**2. First start**: `dcup`, then `dc cat data-dev/startup.log` for the temporary password of `admin`. Domain and API key as above.
+- Everything the dashboard saves is in `data-dev/`, separate from the `data/` of `./run.sh` and never in git. A `DB_PATH` in `.env` does not count here.
+- If `dcup` stops with an error or the page does not open, the reason is on the screen or in `data-dev/startup.log`. Then `dcstop && dcup` tries again: whatever is missing is installed again.
 - With Podman, the warnings `SHELL is not supported for OCI image format` are normal: they come from the Dev Container CLI and change nothing.
 
 **3. Changing the interface** (`frontend/`), with the dashboard running:
@@ -103,7 +105,7 @@ It restarts by itself at every save and stops with Ctrl+C. To go back to the nor
 ```bash
 dc ./test.sh                         # server tests
 dc npm --prefix frontend test        # interface tests
-dc npm --prefix frontend run build   # type check and build
+dc npm --prefix frontend run check   # type check and build, in /tmp: the running dashboard does not change
 ```
 In the same pull request, add a few lines to the [CHANGELOG](CHANGELOG.md) and, if what people see changes, update the [guide](docs/GUIDE.md).
 

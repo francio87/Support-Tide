@@ -639,7 +639,7 @@ The dashboard shows how much each person works, by name. Before giving it to a t
 
 ## 💾 Backup and moving to another computer
 
-Everything is in the `data/` folder (`docker/data/` on a server):
+Everything is in the `data/` folder (`docker/data/` on a server, `data-dev/` in the Dev Container):
 
 | File | What it holds |
 |---|---|
@@ -742,7 +742,7 @@ In the compose file write `image: support-tide` in place of `image: ghcr.io/fran
 ## 📜 Logs
 
 - `data/support-tide.log`: everything the server does, with times in your time zone. Older parts are in `.log.1`, `.log.2` and `.log.3`, of about 2 MB each.
-- The console shows the same messages, plus the first temporary password and the reason if the dashboard does not start, which are never written in the file. With Docker: `docker compose logs app`. In the Dev Container: `data/startup.log`.
+- The console shows the same messages, plus the first temporary password and the reason if the dashboard does not start, which are never written in the file. With Docker: `docker compose logs app`. In the Dev Container: `data-dev/startup.log`, and the other logs are in that folder too.
 - For more detail, set **Log detail** to `DEBUG` in Settings.
 
 ## 🩺 Troubleshooting

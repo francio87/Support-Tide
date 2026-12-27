@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
+    "check": "npm run build -- --outDir /tmp/support-tide-dist --emptyOutDir",
     "test": "vitest run"
   },
   "dependencies": {

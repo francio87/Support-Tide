@@ -2,4 +2,5 @@
 source "$(dirname "$0")/_venv.sh"
 venv="$PWD/.venv"  # absolute path: with ../.venv Python prints a warning
 cd backend
-exec "$venv/bin/python" -m pytest -q "$@"
+# no cache files in the project folder: what the tests write is in temporary folders
+exec env PYTHONDONTWRITEBYTECODE=1 "$venv/bin/python" -m pytest -q -p no:cacheprovider "$@"

@@ -4,13 +4,13 @@ Startup and the Dev Container are in the [README](README.md), what the app does 
 
 ## Constraints
 - **Only GET towards Freshdesk**: the client blocks the other methods (`backend/tests/test_readonly.py`). The app writes only in `data/`, and its API accepts writes only from the page itself: a new one needs `_json_write_guard` or `_delete_guard`.
-- **One server per database**: the sync runs in the process and the database is SQLite. For a separate trial use another port, a different `DB_PATH` and an empty `FRESHDESK_API_KEY=`. When starting from a copy of the database, copy only the `.db`, without the `.db.key`: otherwise the key saved from the page works there too.
+- **One server per database**: the sync runs in the process and the database is SQLite. For a separate trial use another port, a different `DB_PATH` and an empty `FRESHDESK_API_KEY=`. When starting from a copy of the database, copy only the `.db`, without the `.db.key`: otherwise the key saved from the page works there too. The Dev Container has its own folder, `data-dev/`, set with `DB_PATH`: whatever the app saves must stay next to the database, so that deleting the folder is enough to start again.
 - **Statements that belong together go in `with db.transaction(conn)`**, and so does a check on which a write depends (is the user still an administrator?): two people, or the server and an import, write at the same moment. A single statement is saved on its own, there is no `commit()`. Inside it no requests to Freshdesk and no password hashes: whoever else writes is waiting.
 - **The schema does not upgrade itself**: `db.connect()` creates the tables only in an empty file. Whoever changes a table must think about the databases already in use.
 - **The table `work` is computed, not downloaded** (`_save_work`), and the pages only read it: without it a page took 15 seconds. Whoever changes `_EVENTS`, `_save_work` or a rule they depend on must also have it computed again in the databases already in use.
 - **Rows are read with `_rows`**, never one by one: with several people connected it would take seconds instead of milliseconds.
 - **Speed is measured, not guessed**, with `backend/tests/bench.py`, also with 20 people at once and ten times the tickets (`--scale 10`). A change made for speed stays only if the numbers move well beyond those of a version against itself. A page must answer within one second.
-- **Never in git**: `.env`, `data/`, `certificates/`. The hooks in `.githooks/` block `.env` files; `run.sh` and `test.sh` turn them on, if `core.hooksPath` is not already set.
+- **Never in git**: `.env`, `data/`, `data-dev/`, `certificates/`. The hooks in `.githooks/` block `.env` files; `run.sh` and `test.sh` turn them on, if `core.hooksPath` is not already set.
 
 ## Structure
 - `backend/app/`: the whole API is in `main.py`, the queries are in `db.py`, the quota is in `freshdesk.py` (`RateLimiter`) and `sync.py`. `backend/scripts/`: the import, and what `./run.sh --backfill` and `--admin` run.
@@ -22,9 +22,9 @@ Startup and the Dev Container are in the [README](README.md), what the app does 
 ## Commands
 In the Dev Container, with `dc` in front (see the README):
 - `./test.sh`, or a single file: `./test.sh tests/test_work.py`
-- `npm --prefix frontend test` and `npm --prefix frontend run build` (also checks the types)
+- `npm --prefix frontend test` and `npm --prefix frontend run check` (types and build)
 
-The running server serves `frontend/dist` at once: if the backend changes too, restart it instead of only building. `.venv` is only valid where it was created: when moving from the container to the system, delete it.
+**Trials never write in the project folder**: the running server serves `frontend/dist` at once, and a new interface with the old backend breaks the page. `run check` builds in `/tmp`. For a trial with `./run.sh`, which builds in `frontend/dist`, copy the project to a new folder (`mktemp -d`), without `.env` and `data/`. To see a change in the running server: `npm --prefix frontend run build`, and a restart if the backend changes too. `.venv` is only valid where it was created: when moving from the container to the system, delete it.
 
 ## Versions and image
 - **Every version is written exactly**, so that nothing changes unless someone decides it. nginx and Traefik in `docker/` are examples: their tags move on purpose.
