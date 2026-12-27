@@ -1,7 +1,7 @@
 """Groups of agents: saved ONLY in the local database, no calls to Freshdesk."""
 import pytest
 
-DEL = {"x-requested-with": "supporttide"}
+DEL = {"x-requested-with": "support-tide"}
 pytestmark = pytest.mark.usefixtures("no_network")
 
 

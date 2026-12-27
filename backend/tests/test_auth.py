@@ -14,7 +14,7 @@ from .conftest import logged_in
 
 SITE = "https://dash.example.it"
 GOOD, NEW = "correcthorsebatterystaple", "three-owls-in-a-café"  # GOOD has no symbols
-DEL = {"x-requested-with": "supporttide"}
+DEL = {"x-requested-with": "support-tide"}
 
 
 @pytest.fixture(autouse=True)
@@ -93,12 +93,12 @@ def test_login_cookie_logout_and_expiry(mario, settings):
     cookie = r.headers["set-cookie"].lower()
     assert cookie.startswith("__host-") and all(x in cookie for x in ("; secure", "; httponly", "; samesite=strict", "; path=/"))
     assert pc.get("/api/me").json()["admin"] is False
-    token = pc.cookies["__Host-supporttide"]
+    token = pc.cookies["__Host-support-tide"]
     assert pc.post("/api/logout", json={}).status_code == 204
-    assert pc.cookies["__Host-supporttide"] == token and pc.get("/api/me").status_code == 401   # the cookie no longer lets anyone in
+    assert pc.cookies["__Host-support-tide"] == token and pc.get("/api/me").status_code == 401   # the cookie no longer lets anyone in
     login(pc)
     with main._conn() as conn:
-        assert pc.cookies["__Host-supporttide"] != token
+        assert pc.cookies["__Host-support-tide"] != token
         conn.execute("UPDATE sessions SET expires_at = '2026-01-01T00:00:00Z'")
         conn.commit()
     assert pc.get("/api/me").status_code == 401
@@ -122,7 +122,7 @@ def test_knowing_a_name_is_not_enough_to_lock_that_person_out(mario):
     logged_in("anna", admin=False)
     with main._conn() as conn:
         anna = db.find_user(conn, "anna")["id"]
-        other_user.cookies.set("__Host-supporttide", auth.new_session(conn, anna))
+        other_user.cookies.set("__Host-support-tide", auth.new_session(conn, anna))
     # the attack: someone who knows the name gets the password wrong, even with a valid session of another user
     assert [login(other_user, "wrong") for _ in range(auth.MAX_FAILURES)] == [401] * auth.MAX_FAILURES
     assert login(other_user) == login(browser(office)) == 429           # they locked themselves out
@@ -182,7 +182,7 @@ def test_new_user_must_choose_a_password(client):
 
     def change(new, current=temporary):
         return pc.put("/api/me/password", json={"current": current, "new": new}).status_code
-    for bad in ("short!", "a!" * 10, "lucia-lucia-lucia", "SupportTide-2026", "three owls in a café!", GOOD):
+    for bad in ("short!", "a!" * 10, "lucia-lucia-lucia", "SupportTide-2026", "Support-Tide-2026", "three owls in a café!", GOOD):
         assert change(bad) == 422, bad
     assert auth.password_problem("Lucia Bianchi", "bianchi-2026-summer")
     assert change(NEW, "wrong") == 403
@@ -384,7 +384,7 @@ def test_nothing_secret_is_readable(mario, settings, caplog):
     login(pc, "x", name="password in the wrong field")
     with main._conn() as conn:
         dump = "\n".join(conn.iterdump())
-    for secret in (GOOD, pc.cookies["__Host-supporttide"]):
+    for secret in (GOOD, pc.cookies["__Host-support-tide"]):
         assert secret not in dump
     assert "Sign-in refused: mario" in caplog.text and "unknown name" in caplog.text
     assert "wrong field" not in caplog.text and "tell nobody" not in caplog.text

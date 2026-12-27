@@ -38,7 +38,7 @@ watch(me, (now) => {
   <App v-if="me && !me.must_change" />
   <main v-else class="grid min-h-dvh place-items-center p-4">
     <div class="card w-full max-w-sm p-6">
-      <h1 class="text-title font-semibold"><AppLogo class="mr-2 size-7 align-[-6px]" />SupportTide</h1>
+      <h1 class="text-title font-semibold"><AppLogo class="mr-2 size-7 align-[-6px]" />Support Tide</h1>
       <template v-if="me">
         <p class="mt-1 mb-5 text-ink-2">{{ t.auth.hello(me.name) }}</p>
         <PasswordForm />

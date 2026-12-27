@@ -26,7 +26,7 @@ fi
 source ./_ui.sh
 if [ -t 1 ]; then  # only in a terminal
   version="$(PYTHONPATH=backend .venv/bin/python -c 'import app; print(app.VERSION)')"
-  printf '\n  \033[34m▁▃▅▃\033[0m  \033[1mSupportTide\033[0m %s\n  \033[34m────  SERVER\033[0m · http://127.0.0.1:%s\n\n' "$version" "${PORT:-8000}"
+  printf '\n  \033[34m▁▃▅▃\033[0m  \033[1mSupport Tide\033[0m %s\n  \033[34m────  SERVER\033[0m · http://127.0.0.1:%s\n\n' "$version" "${PORT:-8000}"
 fi
 # No proxy in front: X-Forwarded-For must not be trusted, or making it up would be enough to get around the limit on sign-in attempts
 # The last line is the same as in the Dockerfile: app/connections.py closes the connections of whoever keeps them open without using them

@@ -19,7 +19,7 @@ export const router = createRouter({
 })
 
 router.afterEach((to, from) => {
-  document.title = `${to.meta.title} · SupportTide`
+  document.title = `${to.meta.title} · Support Tide`
   if (to.path !== from.path) { delete errors.write; delete errors.page }
 })
 

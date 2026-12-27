@@ -157,7 +157,7 @@ class Server:
     def get(self, path: str, user: int = 0, connection: http.client.HTTPConnection | None = None) -> tuple[int, bytes, float]:
         """Status, body as it travels, seconds."""
         c, start = connection or http.client.HTTPConnection("127.0.0.1", self.port, timeout=PATIENCE), time.perf_counter()
-        c.request("GET", f"/{path}", headers={"Cookie": f"supporttide={self.tokens[user]}", "Accept-Encoding": "gzip"})
+        c.request("GET", f"/{path}", headers={"Cookie": f"support-tide={self.tokens[user]}", "Accept-Encoding": "gzip"})
         r = c.getresponse()
         return r.status, (body := r.read()) and body, time.perf_counter() - start
 

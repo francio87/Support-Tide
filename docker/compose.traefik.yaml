@@ -1,9 +1,9 @@
 # The dashboard with Traefik in front, for a server without a web server. To start it: docker compose -f compose.traefik.yaml up -d
 # A single instance: the sync runs in the process and the database is SQLite (data/ on a local disk, not a network one).
-name: supporttide  # or it would be the name of this folder
+name: support-tide  # or it would be the name of this folder
 services:
   app:
-    image: ghcr.io/francio87/supporttide:latest
+    image: ghcr.io/francio87/support-tide:latest
     restart: unless-stopped
     env_file: .env
     environment:

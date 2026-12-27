@@ -3,7 +3,7 @@ import pytest
 
 from app import db
 
-DEL = {"x-requested-with": "supporttide"}
+DEL = {"x-requested-with": "support-tide"}
 
 pytestmark = pytest.mark.usefixtures("no_network")
 

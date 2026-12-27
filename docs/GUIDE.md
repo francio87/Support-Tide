@@ -1,6 +1,6 @@
-# 📖 SupportTide guide
+# 📖 Support Tide guide
 
-SupportTide reads the tickets of your Freshdesk and shows **how much and how the agents work**. It answers two questions above all:
+Support Tide reads the tickets of your Freshdesk and shows **how much and how the agents work**. It answers two questions above all:
 
 - 🌅 **in the morning**: which customers have been without a reply for days, and who has them?
 - 🌇 **at the end of the day**: was it really a heavy day, and what did everyone do?
@@ -62,7 +62,7 @@ Open the address your administrator gave you, then enter **User name** and **Pas
 
 - at least 15 characters (128 at most) and at least one symbol, e.g. `!` `-` `@` `#`
 - no spaces: several words joined by hyphens are fine
-- no word of your user name longer than 3 letters, not "SupportTide", and not just a few repeated characters
+- no word of your user name longer than 3 letters, not "Support Tide", and not just a few repeated characters
 
 Good to know:
 
@@ -414,15 +414,15 @@ With Traefik, add this to the files it reads (`providers.file`). `websecure` and
 ```yaml
 http:
   routers:
-    supporttide:
+    support-tide:
       rule: Host(`dashboard.mycompany.com`)
       entryPoints: [websecure]
-      middlewares: [supporttide]
-      service: supporttide
+      middlewares: [support-tide]
+      service: support-tide
       tls:
         certResolver: letsencrypt
   middlewares:
-    supporttide:
+    support-tide:
       rateLimit:
         average: 20
         burst: 600
@@ -430,10 +430,10 @@ http:
           ipStrategy:
             ipv6Subnet: 64  # with IPv6 a visitor is a whole /64 network
   services:
-    supporttide:
+    support-tide:
       loadBalancer:
         servers:
-          - url: http://127.0.0.1:8000  # with Traefik in a container: http://supporttide-app-1:8000
+          - url: http://127.0.0.1:8000  # with Traefik in a container: http://support-tide-app-1:8000
 ```
 
 If your Traefik runs in a container, there `127.0.0.1` is the container itself: connect it to the network of the dashboard, which must already be running. In the compose file of Traefik:
@@ -441,11 +441,11 @@ If your Traefik runs in a container, there `127.0.0.1` is the container itself: 
 ```yaml
 services:
   traefik:
-    networks: [default, supporttide]  # default, or the networks you already have
+    networks: [default, support-tide]  # default, or the networks you already have
 networks:
-  supporttide:
+  support-tide:
     external: true
-    name: supporttide_default
+    name: support-tide_default
 ```
 
 Traefik already adds the address by itself, unless `forwardedHeaders.notAppendXForwardedFor` is on.
@@ -481,7 +481,7 @@ Then press **Save**: the agents appear in every page and the first update starts
 
 - 🔒 **It only reads.** Any request to Freshdesk other than a read is blocked before it leaves.
 - 👑 **Whose key?** Best that of a Freshdesk administrator: only they can read the full list of agents. With another key the names are searched by the email domain of the key's owner; if some are still shown as "Agent 123", add **Terms to search for agents** in Settings.
-- 🔑 **The key is stored encrypted** and never shown. The secret that opens it is in a separate file, `data/supporttide.db.key`: a copy of the database alone does not reveal the key, a copy of the whole `data/` folder does. If someone may have copied that folder, generate a new key in Freshdesk: replacing it only here is not enough.
+- 🔑 **The key is stored encrypted** and never shown. The secret that opens it is in a separate file, `data/support-tide.db.key`: a copy of the database alone does not reveal the key, a copy of the whole `data/` folder does. If someone may have copied that folder, generate a new key in Freshdesk: replacing it only here is not enough.
 
 ## 🧩 Settings
 
@@ -517,7 +517,7 @@ These can only be changed in `.env`, with a restart. The page shows the first tw
 
 | Entry | What it does |
 |---|---|
-| `DB_PATH` | where the database is. Default `data/supporttide.db`, inside the project folder. On a server it must stay in `data/`, the only folder that is kept |
+| `DB_PATH` | where the database is. Default `data/support-tide.db`, inside the project folder. On a server it must stay in `data/`, the only folder that is kept |
 | `ALLOWED_HOSTS` | the names that open the dashboard, besides `localhost` and `127.0.0.1` |
 | `ADMIN_PASSWORD` | the password for the very first sign-in, see [above](#3-choosing-the-first-password-optional) |
 
@@ -643,13 +643,13 @@ Everything is in the `data/` folder (`docker/data/` on a server):
 
 | File | What it holds |
 |---|---|
-| `supporttide.db` | tickets, groups, calendar, settings, users |
-| `supporttide.db.key` | the secret that opens the API key saved from the page |
+| `support-tide.db` | tickets, groups, calendar, settings, users |
+| `support-tide.db.key` | the secret that opens the API key saved from the page |
 | `totp.key` | the secret for the 2FA codes. It exists once someone has turned 2FA on |
-| `supporttide.log` | the [logs](#-logs) |
+| `support-tide.log` | the [logs](#-logs) |
 | `backfill.json`, `backfill.lock` | progress of the import: not needed in a backup |
 
-**To make a backup**, stop the dashboard and copy `supporttide.db`. On a server: `docker compose stop app`, copy it from `docker/data`, then `docker compose start app`. If there is a `supporttide.db-wal` next to it, copy that too: it holds the latest changes.
+**To make a backup**, stop the dashboard and copy `support-tide.db`. On a server: `docker compose stop app`, copy it from `docker/data`, then `docker compose start app`. If there is a `support-tide.db-wal` next to it, copy that too: it holds the latest changes.
 
 > [!WARNING]
 > Keep the two `.key` files in a different place from the copies of the database: whoever has both can read the API key and calculate the 2FA codes.
@@ -699,7 +699,7 @@ docker compose exec app python -m scripts.admin "admin"   # on a server, from th
 
 ## 🔄 Updating
 
-Make a [backup](#-backup-and-moving-to-another-computer) and read what has changed on the [releases page](https://github.com/francio87/SupportTide/releases). Then:
+Make a [backup](#-backup-and-moving-to-another-computer) and read what has changed on the [releases page](https://github.com/francio87/support-tide/releases). Then:
 
 | Where | Commands |
 |---|---|
@@ -724,24 +724,24 @@ Pages left open reload by themselves in about a minute, as soon as nobody is typ
 
 ### Staying on a version, or going back
 
-On a server, `latest` in the compose file is the newest version. To stay on another one, write its number in place of `latest`, for example `ghcr.io/francio87/supporttide:0.5.0`, then run `docker compose up -d`.
+On a server, `latest` in the compose file is the newest version. To stay on another one, write its number in place of `latest`, for example `ghcr.io/francio87/support-tide:0.5.0`, then run `docker compose up -d`.
 
 > [!WARNING]
-> An earlier version may not work with the database of a newer one. To go back, stop the dashboard and delete `supporttide.db-wal` and `supporttide.db-shm` from `docker/data`, if they are there. Then put back the [backup](#-backup-and-moving-to-another-computer) made before the update, and start the earlier version.
+> An earlier version may not work with the database of a newer one. To go back, stop the dashboard and delete `support-tide.db-wal` and `support-tide.db-shm` from `docker/data`, if they are there. Then put back the [backup](#-backup-and-moving-to-another-computer) made before the update, and start the earlier version.
 
 ### Building the image yourself
 
 This is only for those who change the code. It needs 1 GB of free memory and 2 GB of free disk. From the main folder of the project:
 
 ```bash
-docker build -t supporttide .
+docker build -t support-tide .
 ```
 
-In the compose file write `image: supporttide` in place of `image: ghcr.io/francio87/supporttide:latest`. Then, from the `docker` folder, run `docker compose up -d`. At every update build it again, and download only the proxy: `docker compose -f compose.nginx.yaml pull nginx`. If other people use your version, you must offer them its source code: see the [license](../README.md#-license).
+In the compose file write `image: support-tide` in place of `image: ghcr.io/francio87/support-tide:latest`. Then, from the `docker` folder, run `docker compose up -d`. At every update build it again, and download only the proxy: `docker compose -f compose.nginx.yaml pull nginx`. If other people use your version, you must offer them its source code: see the [license](../README.md#-license).
 
 ## 📜 Logs
 
-- `data/supporttide.log`: everything the server does, with times in your time zone. Older parts are in `.log.1`, `.log.2` and `.log.3`, of about 2 MB each.
+- `data/support-tide.log`: everything the server does, with times in your time zone. Older parts are in `.log.1`, `.log.2` and `.log.3`, of about 2 MB each.
 - The console shows the same messages, plus the first temporary password and the reason if the dashboard does not start, which are never written in the file. With Docker: `docker compose logs app`. In the Dev Container: `data/startup.log`.
 - For more detail, set **Log detail** to `DEBUG` in Settings.
 
@@ -781,7 +781,7 @@ In the compose file write `image: supporttide` in place of `image: ghcr.io/franc
 | "Freshdesk does not answer as expected…" while saving domain or key | nothing was saved: try again shortly. If it goes on, check that the server can reach the internet |
 | "No agent found with the search…" | the key is not of an administrator and the search found nobody: add search terms in Settings |
 | "Last update failed" | it tries again by itself at the next one. Administrators also see the reason. If it goes on, look in the log |
-| "The API key saved from the page cannot be read" in the log | `supporttide.db.key` is missing or is another one: enter the key again |
+| "The API key saved from the page cannot be read" in the log | `support-tide.db.key` is missing or is another one: enter the key again |
 | "3 agents without a name (id …)" | use the key of a Freshdesk administrator, or add search terms in Settings |
 | An agent does a huge number of tickets, day and night | it may be an automatic account: see [Bots](#-bots) |
 | "API quota · paused until…" often | other integrations are using the quota: see [API quota](#-api-quota) |

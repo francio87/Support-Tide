@@ -12,7 +12,7 @@ from app import auth, backfill_job, db, main
 from scripts import follow_backfill
 from .conftest import logged_in
 
-DEL = {"x-requested-with": "supporttide"}
+DEL = {"x-requested-with": "support-tide"}
 # like the real script: holds the lock, writes the state, at the first SIGTERM saves and exits, at the second dies at once
 SCRIPT = """
 import dataclasses, signal, sys, time
@@ -154,7 +154,7 @@ def test_terminal_enters_as_admin_and_survives_a_server_error(settings, monkeypa
     allowed = []
 
     def handler(request):
-        token = request.headers["cookie"].removeprefix("supporttide=")
+        token = request.headers["cookie"].removeprefix("support-tide=")
         with main._conn() as conn:
             allowed.append(db.session_user(conn, auth._digest(token))["name"])
         return httpx.Response(200, json={"backfill": None}) if request.method == "GET" else httpx.Response(500, text="Internal")

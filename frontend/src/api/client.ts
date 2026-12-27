@@ -22,7 +22,7 @@ function errorText(detail: any): string | undefined {
 export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
-  if (init.method === 'DELETE') headers['X-Requested-With'] = 'supporttide' // required by the backend against CSRF
+  if (init.method === 'DELETE') headers['X-Requested-With'] = 'support-tide' // required by the backend against CSRF
   let resp: Response
   try {
     resp = await fetch(path, {

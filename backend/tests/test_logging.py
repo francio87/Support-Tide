@@ -12,7 +12,7 @@ def test_successful_page_requests_are_logged_only_in_debug(tmp_path, monkeypatch
     root, access, httpx = (logging.getLogger(n) for n in (None, "uvicorn.access", "httpx"))
     levels = root.level, httpx.level
     monkeypatch.setattr(root, "handlers", [])
-    monkeypatch.setattr(root, "_supporttide", False, raising=False)
+    monkeypatch.setattr(root, "_support_tide", False, raising=False)
     monkeypatch.setattr(access, "filters", [])
     try:
         setup_logging(dataclasses.replace(SETTINGS, db_path=tmp_path / "t.db", log_level=level))

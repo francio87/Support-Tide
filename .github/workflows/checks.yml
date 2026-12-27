@@ -6,7 +6,7 @@ on:
   workflow_call:
     outputs:
       digest:
-        description: The tested image in ghcr.io/francio87/supporttide-preview
+        description: The tested image in ghcr.io/francio87/support-tide-preview
         value: ${{ jobs.image.outputs.digest }}
 
 # A new push to a pull request stops the checks of the previous one. On main every run has its own number: none is stopped.
@@ -102,7 +102,7 @@ jobs:
         run: |
           for arch in amd64 arm64; do
             export DOCKER_DEFAULT_PLATFORM="linux/$arch"  # or Compose would refuse the arm64 image
-            docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/supporttide:latest \
+            docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/support-tide:latest \
               --provenance=false --sbom=false --output type=docker,rewrite-timestamp=true \
               --metadata-file "$RUNNER_TEMP/$arch.json"
             mkdir data  # created by Docker it would belong to root
@@ -138,7 +138,7 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           # Same builder, same cache: these are the layers tested above
-          docker buildx build . --platform linux/amd64,linux/arm64 --tag "ghcr.io/francio87/supporttide-preview:$TAG" \
+          docker buildx build . --platform linux/amd64,linux/arm64 --tag "ghcr.io/francio87/support-tide-preview:$TAG" \
             --provenance=false --sbom=false --output type=registry,rewrite-timestamp=true \
             --metadata-file "$RUNNER_TEMP/published.json"
           echo "digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/published.json")" >> "$GITHUB_OUTPUT"

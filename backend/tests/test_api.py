@@ -64,7 +64,7 @@ def test_other_sites_cannot_write(client):
         assert client.request(method, f"/api/{path}", json={}, headers=evil).status_code == 403, path
     for path in ("groups/1", "calendar/2026-12-19", "backfill"):
         assert client.delete(f"/api/{path}").status_code == 403, path       # the page's header is missing
-        assert client.delete(f"/api/{path}", headers={"x-requested-with": "supporttide", **evil}).status_code == 403, path
+        assert client.delete(f"/api/{path}", headers={"x-requested-with": "support-tide", **evil}).status_code == 403, path
 
 
 def test_unknown_host_is_refused(client):

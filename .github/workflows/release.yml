@@ -58,7 +58,7 @@ jobs:
           VERSION: ${{ steps.look.outputs.version }}
           DIGEST: ${{ needs.checks.outputs.digest }}
         run: |
-          image=ghcr.io/francio87/supporttide
+          image=ghcr.io/francio87/support-tide
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" "$image-preview@$DIGEST"
           docker logout ghcr.io  # from here on like any visitor: the image must be public
