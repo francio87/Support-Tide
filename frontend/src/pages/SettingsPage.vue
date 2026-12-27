@@ -192,7 +192,7 @@ const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess
           <!-- the link only once it is saved: leaving the page loses the changes -->
           <p v-if="f.name === 'HOLIDAYS' && shown(f.name) === 'custom'" :id="`${f.name}-help`" class="mt-1.5">{{ t.settings.customHolidays }}
             <RouterLink v-if="!dirty" to="/calendar" class="link">{{ t.pages.calendar }}</RouterLink><template v-else>{{ t.pages.calendar }}</template>.</p>
-          <p v-else :id="`${f.name}-help`" class="mt-1.5 text-caption text-ink-2">{{ fields[f.name].help }}{{ isLocked(f.name) ? ` ${t.settings.locked}` : f.name === 'TIMEZONE' ? ` ${t.settings.chooseZone(edits.TIMEZONE === browserZone && data.suggest_timezone)}` : '' }}</p>
+          <p v-else :id="`${f.name}-help`" class="mt-1.5 text-caption text-ink-2">{{ f.name === 'HOLIDAYS' && shown(f.name) === 'none' ? t.settings.noHolidays : fields[f.name].help }}{{ isLocked(f.name) ? ` ${t.settings.locked}` : f.name === 'TIMEZONE' ? ` ${t.settings.chooseZone(edits.TIMEZONE === browserZone && data.suggest_timezone)}` : '' }}</p>
           <template v-if="f.name === 'BOT_AGENT_IDS'">
             <div class="mt-2 flex flex-wrap items-center gap-3">
               <button type="button" class="btn" :disabled="!status?.configured || refresh.isPending.value" @click="refresh.mutate({})"><AppIcon name="refresh" />{{ t.settings.refreshAgents }}</button>

@@ -63,7 +63,7 @@ def test_settings_of_the_env():
     assert w.parse_holidays(" US ") == "us"
     assert w.parse_workdays("sun, Mon,mon") == ("mon", "sun")
     assert [w.parse_hours(h) for h in ("7-20", "0-24", " 22 - 6 ")] == [(7, 20), (0, 24), (22, 6)]
-    for parse, wrong in ((w.parse_holidays, ("france", "none", "italy,06-29")), (w.parse_workdays, (",", "mon,xyz", "mon-fri")),
+    for parse, wrong in ((w.parse_holidays, ("france", "italy,06-29")), (w.parse_workdays, (",", "mon,xyz", "mon-fri")),
                          (w.parse_hours, ("7", "7-7", "24-6", "7-25", "7-0", "-1-5", "7:30-20"))):
         for text in wrong:
             with pytest.raises(ValueError):

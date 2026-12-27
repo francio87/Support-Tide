@@ -89,8 +89,8 @@ def english_holidays(year: int) -> dict[date, str]:
     return out
 
 
-# HOLIDAYS -> its public holidays. `custom`: none, an administrator marks them in the Calendar.
-HOLIDAYS = {"italy": italian_holidays, "us": us_holidays, "england": english_holidays, "custom": lambda year: {}}
+# HOLIDAYS -> its public holidays. `custom` and `none` have none: with `custom` the page asks the administrator to mark them in the Calendar.
+HOLIDAYS = {"italy": italian_holidays, "us": us_holidays, "england": english_holidays, "custom": lambda year: {}, "none": lambda year: {}}
 
 
 @lru_cache(maxsize=64)

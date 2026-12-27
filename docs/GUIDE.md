@@ -500,7 +500,7 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use: only for the two parts to keep free. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
-| **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, or **Custom** = none, to [mark by hand](#-calendar-exceptions). They apply to past years too | Italy. In `.env`: `italy`, `us`, `england` or `custom` |
+| **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, **Custom** = to [mark by hand](#-calendar-exceptions), or **None**, if you never close for one. They apply to past years too | Italy. In `.env`: `italy`, `us`, `england`, `custom` or `none` |
 | **Log detail**<br>`LOG_LEVEL` | `DEBUG`, `INFO` or `WARNING`. `DEBUG` also shows every request | `INFO` |
 
 ### Page or `.env`?

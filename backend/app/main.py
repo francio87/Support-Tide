@@ -839,7 +839,7 @@ def _hours(text: str) -> str:
 class SettingsIn(ConnectionIn):
     """Only the entries sent are changed; null = back to .env. Unknown ones, such as DB_PATH, are refused."""
     TIMEZONE: str | None = None
-    HOLIDAYS: Literal["italy", "us", "england", "custom"] | None = None
+    HOLIDAYS: Literal["italy", "us", "england", "custom", "none"] | None = None
     WORKDAYS: list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]] | None = Field(None, min_length=1, max_length=7)
     WORK_HOURS: Annotated[str, Field(max_length=5), AfterValidator(_hours)] | None = None
     SYNC_SECONDS: int | None = Field(None, ge=30, le=3600)

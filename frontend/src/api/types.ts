@@ -201,7 +201,7 @@ export interface CalendarDay {
 }
 export interface Calendar { year: number; holidays: HolidayList; days: CalendarDay[]; workdays_by_month: number[]; workdays: number }
 
-export type HolidayList = 'italy' | 'us' | 'england' | 'custom' // custom = none, they are marked in the Calendar
+export type HolidayList = 'italy' | 'us' | 'england' | 'custom' | 'none' // custom = to be marked in the Calendar
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 /** .env entries that can be changed from the page */
 export interface SettingValues {
