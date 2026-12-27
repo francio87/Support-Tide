@@ -329,8 +329,9 @@ To try it on your own computer, follow the [quick start in the README](../README
 
 You need:
 
-- a Linux server with an IPv4 address: GitHub and Freshdesk do not answer over IPv6, visitors can use it;
-- 1 GB of free memory for the installation and 2 GB of free disk. Afterwards the dashboard uses about 100 MB of memory when idle, and the database less than 1 MB for every 1,000 tickets;
+- a 64-bit Linux server, Intel, AMD or ARM, with an IPv4 address: GitHub and Freshdesk do not answer over IPv6, visitors can use it;
+- 1 GB of free disk: the dashboard and the proxy take less than 400 MB, and an update needs the same space again. The database takes less than 1 MB for every 1,000 tickets;
+- about 100 MB of free memory for the dashboard when idle;
 - `git`, and Docker Engine 27.0.1 or later with Compose: `docker version` shows it. The one packaged by Debian 13 is older and cannot create the network: use [the one from Docker](https://docs.docker.com/engine/install/);
 - a public name for the dashboard.
 
@@ -359,10 +360,10 @@ Write the public name in `ALLOWED_HOSTS` in `.env`, without `https://` and witho
 ALLOWED_HOSTS=dashboard.mycompany.com
 ```
 
-Then start it with the file chosen above:
+Then start it with the file chosen above. Docker downloads the dashboard, already built:
 
 ```bash
-docker compose -f compose.nginx.yaml up -d --build
+docker compose -f compose.nginx.yaml up -d
 docker compose -f compose.nginx.yaml logs app   # the temporary password of admin, to be changed at the first sign-in
 ```
 
@@ -698,7 +699,7 @@ docker compose exec app python -m scripts.admin "admin"   # on a server, from th
 
 ## 🔄 Updating
 
-Make a [backup](#-backup-and-moving-to-another-computer) and read what has changed in the [CHANGELOG](../CHANGELOG.md). Then:
+Make a [backup](#-backup-and-moving-to-another-computer) and read what has changed on the [releases page](https://github.com/francio87/SupportTide/releases). Then:
 
 | Where | Commands |
 |---|---|
@@ -710,15 +711,33 @@ On a server, from the `docker` folder:
 
 ```bash
 git pull
-docker compose -f compose.nginx.yaml pull nginx      # the latest nginx
-docker compose -f compose.nginx.yaml build --pull    # the dashboard, on the latest Python
+docker compose -f compose.nginx.yaml pull            # the latest dashboard and nginx
 docker compose -f compose.nginx.yaml up -d
 docker compose -f compose.nginx.yaml restart nginx   # reads its configuration again
 ```
 
-With Traefik write `traefik` in place of `nginx`. With `compose.yaml` you only need `git pull`, `docker compose build --pull` and `docker compose up -d`. Every update leaves the previous image on the disk: `docker image prune` removes the old ones.
+With Traefik write `traefik` in place of `nginx`. With `compose.yaml` you only need `git pull`, `docker compose pull` and `docker compose up -d`. Every update leaves the previous image on the disk: `docker image prune` removes the old ones.
 
-`./run.sh` installs the dependencies and builds the interface again by itself when needed. Pages left open reload by themselves in about a minute, as soon as nobody is typing in them.
+On your computer and in the Dev Container, `git pull` also brings the changes not released yet: they are at the top of the [CHANGELOG](../CHANGELOG.md). `./run.sh` installs the dependencies and builds the interface again by itself when needed.
+
+Pages left open reload by themselves in about a minute, as soon as nobody is typing in them.
+
+### Staying on a version, or going back
+
+On a server, `latest` in the compose file is the newest version. To stay on another one, write its number in place of `latest`, for example `ghcr.io/francio87/supporttide:0.5.0`, then run `docker compose up -d`.
+
+> [!WARNING]
+> An earlier version may not work with the database of a newer one. To go back, stop the dashboard and delete `supporttide.db-wal` and `supporttide.db-shm` from `docker/data`, if they are there. Then put back the [backup](#-backup-and-moving-to-another-computer) made before the update, and start the earlier version.
+
+### Building the image yourself
+
+This is only for those who change the code. It needs 1 GB of free memory and 2 GB of free disk. From the main folder of the project:
+
+```bash
+docker build -t supporttide .
+```
+
+In the compose file write `image: supporttide` in place of `image: ghcr.io/francio87/supporttide:latest`. Then, from the `docker` folder, run `docker compose up -d`. At every update build it again, and download only the proxy: `docker compose -f compose.nginx.yaml pull nginx`. If other people use your version, you must offer them its source code: see the [license](../README.md#-license).
 
 ## 📜 Logs
 

@@ -14,8 +14,7 @@ if [ ! -x .venv/bin/pip ] || [ ! -d ".venv/lib/$("$PY" -c 'import sys; print("py
 fi
 if [ ! -f .venv/.deps-installed ] || [ -n "$(find backend/requirements*.txt -newer .venv/.deps-installed)" ]; then
   echo "Installing the dependencies in the local virtualenv ..."
-  .venv/bin/python -m pip install --quiet --upgrade pip
-  .venv/bin/python -m pip install --quiet -r backend/requirements-dev.txt
+  .venv/bin/python -m pip install --quiet --require-hashes -r backend/requirements-dev.txt
   touch .venv/.deps-installed
 fi
 mkdir -p data

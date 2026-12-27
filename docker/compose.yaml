@@ -4,8 +4,7 @@
 name: supporttide  # or it would be the name of this folder
 services:
   app:
-    build: ..
-    image: supporttide
+    image: ghcr.io/francio87/supporttide:latest
     restart: unless-stopped
     env_file: .env
     environment:

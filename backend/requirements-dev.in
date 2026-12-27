@@ -1,0 +1,3 @@
+# For ./test.sh and ./run.sh: the Docker image only installs requirements.txt
+-r requirements.in
+pytest==9.2.0

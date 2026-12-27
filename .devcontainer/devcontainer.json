@@ -1,7 +1,7 @@
 {
   "name": "SupportTide",
-  "image": "mcr.microsoft.com/devcontainers/python:3.15",
-  "features": { "ghcr.io/devcontainers/features/node:2": { "version": "26" } },
+  "image": "mcr.microsoft.com/devcontainers/python:3.3.4-3.15-trixie@sha256:6e261c4a01a94ab86485a6b9d08083c3e968ea51440c0c24b6efaa771c33312d",
+  "features": { "ghcr.io/devcontainers/features/node:2": { "version": "26.15.1" } },
   "postCreateCommand": {
     "tools": "sudo apt-get update && sudo apt-get install -y vim sqlite3",
     "server": "bash _venv.sh",

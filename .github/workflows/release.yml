@@ -1,0 +1,75 @@
+# Makes a release when CHANGELOG.md has a section named exactly like VERSION, in backend/app/__init__.py, and that version has no tag yet.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# One at a time. If a newer one is waiting it takes the place of the others: it makes the release for them too
+concurrency:
+  group: release
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash  # written here it also stops when a command before a | fails
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+      packages: write
+
+  release:
+    name: Release
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for a version to release
+        id: look
+        run: |
+          version=$(PYTHONPATH=backend python3 -c 'import app; print(app.VERSION)')
+          if ! grep -qxF "## $version" CHANGELOG.md; then
+            echo "::notice::Nothing to release: CHANGELOG.md has no section \"## $version\""
+            exit
+          fi
+          tag=$(git ls-remote origin "refs/tags/v$version")
+          if [ -n "$tag" ]; then
+            echo "::notice::Nothing to release: v$version is already there"
+            exit
+          fi
+          awk -v heading="## $version" '/^## / { inside = $0 == heading; next } inside' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The image goes first: if something fails halfway there is no tag yet, and the job can run again
+      - name: Publish the tested image
+        if: steps.look.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.look.outputs.version }}
+          DIGEST: ${{ needs.checks.outputs.digest }}
+        run: |
+          image=ghcr.io/francio87/supporttide
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" "$image-preview@$DIGEST"
+          for tag in "$VERSION" latest; do
+            published=$(docker buildx imagetools inspect "$image:$tag" --format '{{.Manifest.Digest}}')
+            echo "$tag: $published, tested: $DIGEST"
+            [ "$published" = "$DIGEST" ]
+          done
+
+      - name: Create the tag and the release
+        if: steps.look.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.look.outputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md"

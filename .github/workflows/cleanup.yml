@@ -1,0 +1,36 @@
+# Deletes the trial images older than 30 days. The released ones are in another package, supporttide, and stay.
+name: Cleanup
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"  # Monday, 4:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cleanup:
+    name: Old trial images
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - name: Delete the versions older than 30 days
+        shell: bash  # written here it also stops when a command before a | fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONS: /users/francio87/packages/container/supporttide-preview/versions
+        run: |
+          if ! gh api --paginate --slurp "$VERSIONS?per_page=100" > versions.json 2> error.txt; then
+            cat error.txt
+            grep -q 'HTTP 404' error.txt && exit 0  # nothing published yet
+            exit 1
+          fi
+          limit=$(date --utc --date '30 days ago' +%FT%TZ)
+          # By age and not by tag: the amd64 and arm64 parts of an image never have a tag.
+          # If all are old nothing is deleted: GitHub refuses to delete the last one with a tag.
+          jq --arg limit "$limit" '[.[][]] | select(any(.created_at >= $limit)) | .[] | select(.created_at < $limit) | .id' versions.json |
+            while read -r id; do
+              echo "Deleting version $id"
+              gh api --method DELETE "$VERSIONS/$id"
+            done
