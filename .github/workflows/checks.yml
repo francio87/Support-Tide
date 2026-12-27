@@ -23,7 +23,7 @@ defaults:
 jobs:
   server:
     name: Server, ${{ matrix.python }} Python
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     strategy:
@@ -50,7 +50,7 @@ jobs:
 
   interface:
     name: Interface
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     defaults:
@@ -69,7 +69,7 @@ jobs:
 
   image:
     name: Docker image
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write  # GitHub reduces it to read for pull requests from forks
