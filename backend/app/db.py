@@ -469,7 +469,7 @@ def tickets_needing_conversations(conn: sqlite3.Connection, limit: int,
 
 def ticket_needing_conversations(conn: sqlite3.Connection, ticket_id: int) -> sqlite3.Row | None:
     """The ticket, if its conversations are still to be read (another process may have just read them)."""
-    return conn.execute(f"SELECT id, {ISO("updated_at")} AS updated_at_utc FROM tickets WHERE id = ? AND {NEEDS_CONVERSATIONS}",
+    return conn.execute(f"SELECT id, {ISO('updated_at')} AS updated_at_utc FROM tickets WHERE id = ? AND {NEEDS_CONVERSATIONS}",
                         (ticket_id,)).fetchone()
 
 

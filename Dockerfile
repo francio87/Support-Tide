@@ -1,5 +1,5 @@
-# 1. build the interface (Node is only needed here)
-FROM docker.io/library/node:26-slim AS ui
+# 1. build the interface (Node is only needed here). It is the same for Intel and ARM: no need to emulate the other processor
+FROM --platform=$BUILDPLATFORM docker.io/library/node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS ui
 WORKDIR /ui
 COPY frontend/ ./
 # npm gives no error when the download of an optional package fails: only the build notices, so it tries once more.
@@ -8,15 +8,19 @@ COPY frontend/ ./
 RUN (npm ci && npx vite build || { npm ci && npx vite build; }) && rm -rf node_modules ~/.npm
 
 # 2. final image: Python only
-FROM docker.io/library/python:3.15-alpine
+FROM docker.io/library/python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+LABEL org.opencontainers.image.source=https://github.com/francio87/SupportTide \
+  org.opencontainers.image.licenses=AGPL-3.0-only
 WORKDIR /srv
-COPY backend/requirements.txt backend/
-RUN pip install --no-cache-dir -r backend/requirements.txt
-COPY backend/app backend/app
-COPY backend/scripts backend/scripts
-COPY --from=ui /ui/dist frontend/dist
-# Security fixes newer than the Python image. After the code, so that every update of the dashboard looks for them again
-RUN apk upgrade --no-cache
+# --chmod: with a strict umask on the build computer, the app, which is not root, could not read its own files
+COPY --chmod=755 backend/requirements.txt backend/
+# When it is set, Python writes .pyc files based on the content and not on the time: the same at every build
+ARG SOURCE_DATE_EPOCH
+RUN pip install --no-cache-dir --require-hashes -r backend/requirements.txt
+COPY --chmod=755 backend/app backend/app
+COPY --chmod=755 backend/scripts backend/scripts
+COPY --chmod=755 --from=ui /ui/dist frontend/dist
+COPY --chmod=755 LICENSE ./
 RUN install -d -o 1000 -g 1000 data
 USER 1000:1000
 WORKDIR /srv/backend

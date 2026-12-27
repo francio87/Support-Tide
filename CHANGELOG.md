@@ -3,9 +3,12 @@
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
 ## 0.5.0, not released yet
-First public version. What it does, page by page, is in the [guide](docs/GUIDE.md).
+First public version. What it does, page by page, is in the [guide](https://github.com/francio87/SupportTide/blob/main/docs/GUIDE.md).
 
 - **Public holidays** are now a list to choose from: Italy, United States, England and Wales, Custom, where an administrator marks them in the Calendar, or None. Before there were only the Italian ones. Removed: the days written as month-day. With days such as `06-29` in `HOLIDAYS`, in `.env`, the app does not start: use a list, or `custom`, and the Calendar.
 - **Working days** (`WORKDAYS`) can be chosen, for those who do not work from Monday to Friday, or work every day.
 - **Working hours** (`WORK_HOURS`) can be chosen too: before, the quota to keep free always followed 7 to 20. Updates and imports both use them.
 - **Clearer texts** in the whole interface, in English and Italian: shorter sentences, and one name for each thing. The "sync" is now always called "update". No number or calculation changes.
+- **Ready-made Docker image**, for Intel and ARM: `ghcr.io/francio87/supporttide`. A server downloads it instead of building it. The [guide](https://github.com/francio87/SupportTide/blob/main/docs/GUIDE.md#-updating) has the new commands for updating.
+- **Every version is fixed**, and the image can be built again identical. Removed: the update of the system packages at every build. The fixes now arrive with the updates of the base image.
+- **Automatic checks** on every pull request: tests on Python 3.11 and 3.15, interface, and the image started on Intel and ARM.

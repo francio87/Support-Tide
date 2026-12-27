@@ -1,0 +1,144 @@
+# Runs on every pull request, and on main before a release (release.yml).
+name: Checks
+
+on:
+  pull_request:
+  workflow_call:
+    outputs:
+      digest:
+        description: The tested image in ghcr.io/francio87/supporttide-preview
+        value: ${{ jobs.image.outputs.digest }}
+
+# A new push to a pull request stops the checks of the previous one. On main every run has its own number: none is stopped.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash  # written here it also stops when a command before a | fails
+
+jobs:
+  server:
+    name: Server, ${{ matrix.python }} Python
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: [oldest, newest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The two versions are not in the matrix because Renovate only finds them here
+      - if: matrix.python == 'oldest'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.11.18
+      - if: matrix.python == 'newest'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.15.3
+      - run: pip install --require-hashes -r requirements-dev.txt
+        working-directory: backend
+      - run: python -m pytest -q
+        working-directory: backend
+
+  interface:
+    name: Interface
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write  # GitHub reduces it to read for pull requests from forks
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Date the files in the image with the commit
+        # In a pull request this is GitHub's trial merge with main: it is the code being tested, and a new run finds the same one
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Prepare docker/.env and check the compose files with a proxy
+        working-directory: docker
+        run: |
+          cp .env.example .env
+          # When a name is there twice, the last line counts
+          printf '%s\n' ALLOWED_HOSTS=localhost "APP_UID=$(id -u)" "APP_GID=$(id -g)" >> .env
+          docker compose -f compose.nginx.yaml config -q
+          docker compose -f compose.traefik.yaml config -q
+
+      - name: Build the image and start it, on amd64 and arm64
+        working-directory: docker
+        run: |
+          for arch in amd64 arm64; do
+            export DOCKER_DEFAULT_PLATFORM="linux/$arch"  # or Compose would refuse the arm64 image
+            docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/supporttide:latest \
+              --provenance=false --sbom=false --output type=docker,rewrite-timestamp=true \
+              --metadata-file "$RUNNER_TEMP/$arch.json"
+            mkdir data  # created by Docker it would belong to root
+            docker compose up --detach --wait --pull never
+            curl --fail --silent --show-error http://127.0.0.1:8000/api/health
+            curl --fail --silent --show-error http://127.0.0.1:8000/ | grep '<div id="app">'
+            docker compose down
+            rm -r data
+          done
+
+      - name: Show the logs of the container
+        if: failure()
+        working-directory: docker
+        run: docker compose logs
+
+      - name: Build the image again without cache, it must be identical
+        run: |
+          docker buildx build . --platform linux/amd64 --no-cache \
+            --provenance=false --sbom=false --output type=docker,dest=/dev/null,rewrite-timestamp=true \
+            --metadata-file "$RUNNER_TEMP/again.json"
+          first=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/amd64.json")
+          again=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/again.json")
+          echo "First build:  $first"
+          echo "Second build: $again"
+          [ "$first" = "$again" ]
+
+      - name: Publish the image for trials
+        id: publish
+        if: ${{ !github.event.pull_request.head.repo.fork }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.pull_request && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # Same builder, same cache: these are the layers tested above
+          docker buildx build . --platform linux/amd64,linux/arm64 --tag "ghcr.io/francio87/supporttide-preview:$TAG" \
+            --provenance=false --sbom=false --output type=registry,rewrite-timestamp=true \
+            --metadata-file "$RUNNER_TEMP/published.json"
+          echo "digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/published.json")" >> "$GITHUB_OUTPUT"

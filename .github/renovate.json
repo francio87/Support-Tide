@@ -1,0 +1,54 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "All of Monday: the hosted app runs only a few times a day, and could miss a shorter time",
+  "extends": ["config:best-practices"],
+  "timezone": "Europe/Rome",
+  "schedule": ["* * * * 1"],
+  "osvVulnerabilityAlerts": true,
+  "docker-compose": {
+    "description": "nginx and Traefik there are examples: they follow a moving tag on purpose",
+    "enabled": false
+  },
+  "pip_requirements": { "enabled": false },
+  "pip-compile": {
+    "managerFilePatterns": ["backend/requirements.txt", "backend/requirements-dev.txt"]
+  },
+  "packageRules": [
+    {
+      "matchDatasources": ["npm", "pypi"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "It would update the packages that ours need without waiting for the 7 days",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": false
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "all minor and patch versions"
+    },
+    {
+      "matchDepNames": ["node", "docker.io/library/node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node"
+    },
+    {
+      "description": "A new minor version of Python, such as 3.16, is a big step",
+      "matchDepNames": ["python", "docker.io/library/python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "groupName": "Python"
+    },
+    {
+      "description": "Otherwise a new minor version would hide the patches of the one in use",
+      "matchDepNames": ["python", "docker.io/library/python"],
+      "separateMultipleMinor": true
+    },
+    {
+      "description": "The tests also use the oldest Python that the README promises",
+      "matchDepNames": ["python"],
+      "matchCurrentValue": "/^3\\.11/",
+      "allowedVersions": "/^3\\.11\\./"
+    }
+  ]
+}
