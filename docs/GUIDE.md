@@ -492,7 +492,7 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Domain**<br>`FRESHDESK_DOMAIN` | which Freshdesk to read. Locked after the first ticket | the full address works too |
 | **API key**<br>`FRESHDESK_API_KEY` | used only to read. The page says only whether there is one. **Check** tries it without saving, and a new one is saved only if Freshdesk accepts it | up to 200 characters |
 | **Address for ticket links**<br>`TICKET_BASE_URL` | only if your helpdesk has its own domain, e.g. `https://helpdesk.mycompany.com` | empty = the Freshdesk one |
-| **Accounts that reply automatically**<br>`BOT_AGENT_IDS` | the [bots](#-bots) to exclude, ticked by name. **Refresh agents** reads the list again, e.g. for a new colleague: by itself it happens every hour | none. The names appear after **Check** or the first sync |
+| **Accounts that reply automatically**<br>`BOT_AGENT_IDS` | the [bots](#-bots) to exclude, ticked by name. **Refresh agents** reads the list again, e.g. for a new colleague: by itself it happens every hour | none. The names appear after **Check** or the first update |
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
 | **Seconds between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
 | **Maximum requests per minute**<br>`MAX_REQUESTS_PER_MINUTE` | leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |

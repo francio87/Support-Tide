@@ -25,7 +25,7 @@ It is not a ranking: a single ticket can take a whole day, and phone calls or wo
 | 🎧 **[Agent](docs/GUIDE.md#-agent)** | click a name: days, hours, handovers between colleagues, list of tickets |
 | ⏰ **[Waiting customers](docs/GUIDE.md#-waiting-customers)** | open tickets where the customer wrote and nobody has replied |
 | 📆 **[Calendar](docs/GUIDE.md#-calendar)** | working days, closures and half days |
-| 🧩 **[Settings](docs/GUIDE.md#-settings)** | connection to Freshdesk, automatic accounts to exclude, frequency and quota (administrators only) |
+| 🧩 **[Settings](docs/GUIDE.md#-settings)** | connection to Freshdesk, working days and public holidays, automatic accounts to exclude, frequency and quota (administrators only) |
 
 The page is in English or Italian: each user chooses from the top-right menu.
 
@@ -55,7 +55,7 @@ cd support-tide
 1. Sign in as `admin` with the temporary password shown in the console, and choose your own.
 2. In **Settings**, in the top-right menu, check the time zone (it cannot change later) and enter the Freshdesk domain and API key. Or, before starting, in the `.env` file: `cp .env.example .env`.
 
-What to do next, from importing the history to adding users: [First start](docs/GUIDE.md#-first-start). To use it with a team: [Installing on a server](docs/GUIDE.md#-installing-on-a-server), and [which personal data it keeps](docs/GUIDE.md#-personal-data).
+What to do next, from importing the history to adding users: [First start](docs/GUIDE.md#-first-start). To use it with a team: [Installing on a server](docs/GUIDE.md#-installing-on-a-server), and [which personal data it keeps](docs/GUIDE.md#-personal-data). Later on: [Updating](docs/GUIDE.md#-updating) and [Backup and moving to another computer](docs/GUIDE.md#-backup-and-moving-to-another-computer).
 
 ## 🔧 Developer guide
 The Dev Container already has everything. On your computer you only need the [Dev Container CLI](https://github.com/devcontainers/cli) and Podman (or Docker).
@@ -105,9 +105,9 @@ dc ./test.sh                         # server tests
 dc npm --prefix frontend test        # interface tests
 dc npm --prefix frontend run build   # type check and build
 ```
-If what people see changes, update the [guide](docs/GUIDE.md) in the same pull request.
+In the same pull request, add a few lines to the [CHANGELOG](CHANGELOG.md) and, if what people see changes, update the [guide](docs/GUIDE.md).
 
-Code structure, calculation rules and conventions are in [AGENTS.md](AGENTS.md), written for AI assistants but useful to anyone. What has changed: [CHANGELOG.md](CHANGELOG.md). Moving to another computer with all the data: [see the guide](docs/GUIDE.md#-backup-and-moving-to-another-computer).
+The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md), written for AI assistants but useful to anyone.
 
 ## 📄 License
 Copyright (C) 2026 francio87, margit86
