@@ -717,7 +717,7 @@ export const en = {
     noAgents: 'none',
     locked: 'It can no longer be changed: tickets have already been downloaded. To change it, use another database (DB_PATH in .env).',
     chooseZone: (fromBrowser: boolean) =>
-      `${fromBrowser ? 'This is the one of your browser. ' : ''}Check it before the first update: once tickets have been downloaded it can no longer be changed.`,
+      `${fromBrowser ? "Your browser's time zone is suggested by default. " : ''}Set it before the first update: after that it can no longer be changed.`,
     holidayLists: { italy: 'Italy', us: 'United States (federal)', england: 'England and Wales', custom: 'Custom (in the Calendar)', none: 'None' },
     customHolidays: 'Public holidays are not added automatically. An administrator marks them by hand, every year, in the',
     noHolidays: 'No public holidays. You can still add company closures in the Calendar.',

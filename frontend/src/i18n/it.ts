@@ -755,7 +755,7 @@ export const it: Messages = {
     noAgents: 'nessuno',
     locked: 'Non si cambia più: ci sono ticket già scaricati. Serve un altro database (DB_PATH nel .env).',
     chooseZone: (fromBrowser: boolean) =>
-      `${fromBrowser ? 'È quello del tuo browser. ' : ''}Controllalo prima del primo aggiornamento: dopo aver scaricato i ticket non si cambia più.`,
+      `${fromBrowser ? 'Di default viene proposto quello del tuo browser. ' : ''}Impostalo prima del primo aggiornamento: poi non si può più cambiare.`,
     holidayLists: { italy: 'Italia', us: 'Stati Uniti (federali)', england: 'Inghilterra e Galles', custom: 'Personalizzate (nel Calendario)', none: 'Nessuna' },
     customHolidays: 'Le festività non sono inserite in automatico. Un amministratore le segna a mano, ogni anno, nel',
     noHolidays: 'Nessuna festività. Le chiusure aziendali si possono comunque aggiungere nel Calendario.',

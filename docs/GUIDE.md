@@ -770,7 +770,7 @@ With Traefik write `traefik` in place of `nginx`. With `compose.yaml` you only n
 | The numbers of past months look low | [import the history](#-importing-history). Beyond about 4 months they cannot be completed |
 | The averages look wrong | check public holidays and closures in the [Calendar](#-calendar-exceptions) |
 | Ticket links open the wrong address | set **Address for ticket links** |
-| "It can no longer be changed, because tickets have already been downloaded…" | see [domain and time zone](#page-or-env) |
+| "It can no longer be changed: tickets have already been downloaded…" | see [domain and time zone](#page-or-env) |
 
 ### Import
 
