@@ -184,15 +184,15 @@ In the lines, non-working days on which nobody worked are left out. On a phone, 
 
 ## 🎧 Agent
 
-*What one person did, and the tickets behind the numbers.* It opens with a click on a name, in any page, or on the arrow in the agents bar.
+*The agent's activity in the period, and the list of their tickets.* It opens with a click on a name, in any page, or on the arrow in the agents bar.
 
 **Tiles**: **Worked**, **First touch**, **Follow-ups**, **Replies sent** and, if the period reaches today, **Open now**.
 
 | Card | What it answers |
 |---|---|
 | **Trend by day**, week or month | How did the period go? By day, the horizontal line is their typical day. Click a bar to see only its tickets in the list |
-| **The tickets behind the numbers** ("The day's tickets" on a single day) | Which tickets, exactly? A ticket worked on several days appears once for each day |
-| **Which days and hours** ("Which hours" on a single day) | When do they work? For **First touch**, **Follow-ups** or **Replies** |
+| **Tickets worked** ("Tickets worked on the day" on a single day) | Which tickets, exactly? A ticket worked on several days appears once for each day |
+| **Activity by day and hour** ("Activity by hour" on a single day) | When do they work? For **First touch**, **Follow-ups** or **Replies** |
 | **Handovers between colleagues** | **Taken from colleagues**, **Helped colleagues** and **Passed to colleagues**, with names |
 
 The list can be filtered by type, by part of the period and by text (subject, number or colleague), and sorted by **Most recent**, **Most replies** or **Open the longest**. It shows 30 tickets at a time. A click on a subject opens the ticket in Freshdesk, in a new tab.
@@ -212,7 +212,7 @@ Ticking an agent in the bar takes you back to Activity, on the same period.
 
 ## ⏰ Waiting customers
 
-*Open tickets where the customer is waiting for a reply, longest wait first.* This is the page for the morning.
+*Open tickets where the customer is waiting for a reply, sorted by waiting time.* This is the page for the morning.
 
 **Tiles**: **Stalled for over 2 days**, **Waiting customers**, **Longest wait**, **Overdue** (with those due within 3 days).
 
@@ -286,7 +286,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 | **Reopened by the customer** | follow-ups where the customer wrote after the last reply |
 | **Taken from a colleague** | a colleague had already replied, now the ticket is theirs |
 | **Helped a colleague** | they replied, but the ticket is assigned to someone else |
-| **Handovers**, **Passed to colleagues** | changes of assignee from one agent to another. If in between the ticket had no agent, or went through a bot, it is still one handover. It does not mean the ticket is difficult: sometimes it was just assigned to the wrong person |
+| **Handovers**, **Passed to colleagues** | changes of assignee from one agent to another. If in between the ticket had no agent, or went through a bot, it is still one handover. It does not necessarily mean a difficult ticket: it can also correct a wrong assignment |
 | **Long-running tickets** | tickets that have taken at least 5 different days of work, counted since they were opened and with all agents together |
 | **Average** (dotted line) | tickets worked divided by the agents who worked in the period: whoever was away does not lower it |
 | **Waiting customers** | open tickets without a reply, or where the customer wrote after the last one |
@@ -558,7 +558,7 @@ Click a day in the [Calendar](#-calendar) and choose:
 | **Half day** | 0.5 |
 | **Closed** | 0 |
 
-You can add a note, e.g. "morning only". **Restore the normal rule** removes the exception.
+You can add a note, e.g. "morning only". **Restore the default** removes the exception.
 
 - Use it for company closures, for the feast of your patron saint, and for every public holiday if [Settings](#-settings) says **Custom**. An exception is for one day of one year: mark it again the next year.
 - The dates of the public holidays in the lists are calculated for every year, Easter included. In the United States and in England those on a weekend also close the day they move to. If a law adds one, or one is proclaimed for a single year, mark it here.
