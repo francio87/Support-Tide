@@ -905,7 +905,7 @@ def api_settings_save(body: SettingsIn):
             if changes.keys() & {"FRESHDESK_DOMAIN", "TIMEZONE"} and not db.has_tickets(conn):
                 # the tickets on their way would belong to the previous account, or time zone
                 if _syncing or (backfill_job.state(settings) or {}).get("running"):
-                    raise ApiError(409, "sync_running", "A sync or an import is running: try again shortly")
+                    raise ApiError(409, "sync_running", "An update or an import is running: try again shortly")
                 # start again from midnight in the new time zone: earlier days were not downloaded, so they are not verified either
                 for key in ("tickets_updated_since", "complete_since", "complete_pending"):
                     db.set_state(conn, key, None)
@@ -1016,7 +1016,7 @@ def _user(u: sqlite3.Row) -> dict:
 @app.post("/api/login", dependencies=[Depends(_json_write_guard)])
 def api_login(body: LoginIn, request: Request, response: Response):
     if request.headers.get("origin", "").startswith("http://") and not auth.is_local(request):
-        raise ApiError(400, "https_required", "Signing in requires HTTPS: the password would travel in clear text. Open the page with https://")
+        raise ApiError(400, "https_required", "Signing in requires HTTPS: without it, someone on the network could read the password. Open the page with https://")
     with _conn() as conn:
         user = db.find_user(conn, body.name.strip())
         who = auth.who_tries(conn, request, user)

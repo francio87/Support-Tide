@@ -212,7 +212,7 @@ Ticking an agent in the bar takes you back to Activity, on the same period.
 
 ## ⏰ Waiting customers
 
-*Open tickets where the customer had the last word, oldest first.* This is the page for the morning.
+*Open tickets where the customer is waiting for a reply, longest wait first.* This is the page for the morning.
 
 **Tiles**: **Stalled for over 2 days**, **Waiting customers**, **Longest wait**, **Overdue** (with those due within 3 days).
 
@@ -258,7 +258,7 @@ The page shows a whole year, with the working days of each month. Move the mouse
 |---|---|
 | **⚠ Data verified only since…** | from that day the dashboard is sure it has every ticket. Earlier ones may be there, but some may be missing, so totals can be lower than the real ones. An administrator can [import the history](#-importing-history) |
 | **⚠** next to a day, week or month in the charts | it starts before the verified data |
-| **To be checked** | the messages of that ticket have not been read yet: it may already have a reply. Better one too many than one hidden |
+| **To be checked** | the messages of that ticket have not been read yet: it may already have a reply |
 | **estimated**, in the handovers | worked out from the replies, because changes of assignee were not recorded yet at that time |
 | **API quota · slowed down** (orange) | the requests left for this hour are running low: updates arrive less often |
 | **API quota · paused until 11:00** (red) | the dashboard has stopped asking, to leave room for your other Freshdesk integrations. It resumes by itself |
@@ -266,7 +266,7 @@ The page shows a whole year, with the working days of each month. Move the mouse
 | **API quota · limit reached, until 10:21** (red) | Freshdesk is refusing requests: the account has used all those it can make, often because of other integrations. It resumes by itself |
 | **There are 320 open tickets, but the Freshdesk search returns 300 at most…** | the list of waiting customers may be incomplete or out of date |
 | **Server unreachable** | the dashboard is off, or the network is down |
-| A red box at the top | something is wrong with the sync or the configuration: tell an administrator. See [Troubleshooting](#-troubleshooting) |
+| A red box at the top | something is wrong with the updates or the configuration: tell an administrator. See [Troubleshooting](#-troubleshooting) |
 
 ## 📐 What the numbers mean
 
@@ -286,7 +286,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 | **Reopened by the customer** | follow-ups where the customer wrote after the last reply |
 | **Taken from a colleague** | a colleague had already replied, now the ticket is theirs |
 | **Helped a colleague** | they replied, but the ticket is assigned to someone else |
-| **Handovers**, **Passed to colleagues** | changes of assignee from one agent to another. If in between the ticket had no agent, or went through a bot, it is still one handover. It can also be a routing correction, not a difficult ticket |
+| **Handovers**, **Passed to colleagues** | changes of assignee from one agent to another. If in between the ticket had no agent, or went through a bot, it is still one handover. It does not mean the ticket is difficult: sometimes it was just assigned to the wrong person |
 | **Long-running tickets** | tickets that have taken at least 5 different days of work, counted since they were opened and with all agents together |
 | **Average** (dotted line) | tickets worked divided by the agents who worked in the period: whoever was away does not lower it |
 | **Waiting customers** | open tickets without a reply, or where the customer wrote after the last one |
@@ -316,9 +316,9 @@ To try it on your own computer, follow the [quick start in the README](../README
 
 1. **Sign in as `admin`** with the temporary password shown in the server console (or the one in `ADMIN_PASSWORD`, if you set it), and choose your own. Until you do, every restart generates a new one: if you lose it, just restart (on a server: `docker compose restart app`).
 2. In **Settings**, in the top-right menu, **check the time zone** before anything else. The page suggests the one of your browser; without a choice it is `Europe/Rome`. It decides which day each message belongs to, and **it can no longer be changed once tickets have been downloaded**.
-3. **[Connect Freshdesk](#-connecting-freshdesk)**, on the same page. The first sync starts as soon as you save.
+3. **[Connect Freshdesk](#-connecting-freshdesk)**, on the same page. The first update starts as soon as you save.
 4. **[Exclude the bots](#-bots)**, if an account replies automatically.
-5. **[Import the history](#-importing-history)**: without it, the data starts from the day of the first sync.
+5. **[Import the history](#-importing-history)**: without it, the data starts from the day of the first update.
 6. **Choose working days, public holidays and working hours** in Settings, if yours are not Monday to Friday, the Italian ones and 7 to 20, and add the closures of your company to the **[Calendar](#-calendar-exceptions)**.
 7. **[Add the users](#-users-and-roles)** and **[save the groups](#-managing-groups)**. First read [which personal data they will see](#-personal-data).
 
@@ -374,7 +374,7 @@ docker compose -f compose.nginx.yaml logs app   # the temporary password of admi
 
 ### 2. HTTPS and the proxy
 
-**HTTPS is required**: without it signing in is refused, because the password would travel in clear text.
+**HTTPS is required**: without it signing in is refused, because someone on the network could read the password.
 
 **With `compose.nginx.yaml` or `compose.traefik.yaml`** there is nothing to configure. The certificate comes from Let's Encrypt, whose terms you accept by using it, and arrives after the first start if:
 
@@ -476,7 +476,7 @@ In **Settings**, enter:
 
 Press **Check**, the icon next to the key: it tries domain and key with Freshdesk. Green, they work, and the agents it finds are listed below, so you can already tick the [bots](#-bots). Red, they do not, and the reason is under the field. It saves nothing. With a key already saved, leave the field empty: it says whether that one still works, and reads the agents again.
 
-Then press **Save**: the agents appear in every page and the first sync starts right away. A domain or key that Freshdesk does not accept is not saved.
+Then press **Save**: the agents appear in every page and the first update starts right away. A domain or key that Freshdesk does not accept is not saved.
 
 - 🔒 **It only reads.** Any request to Freshdesk other than a read is blocked before it leaves.
 - 👑 **Whose key?** Best that of a Freshdesk administrator: only they can read the full list of agents. With another key the names are searched by the email domain of the key's owner; if some are still shown as "Agent 123", add **Terms to search for agents** in Settings.
@@ -493,7 +493,7 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Address for ticket links**<br>`TICKET_BASE_URL` | only if your helpdesk has its own domain, e.g. `https://helpdesk.mycompany.com` | empty = the Freshdesk one |
 | **Accounts that reply automatically**<br>`BOT_AGENT_IDS` | the [bots](#-bots) to exclude, ticked by name. **Refresh agents** reads the list again, e.g. for a new colleague: by itself it happens every hour | none. The names appear after **Check** or the first sync |
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
-| **Seconds between syncs**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
+| **Seconds between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
 | **Maximum requests per minute**<br>`MAX_REQUESTS_PER_MINUTE` | leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
 | **Hourly quota to keep free, in %**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike. | 40. From 40 to 90 |
 | **Kept free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10. From 10 to 90 |
@@ -603,12 +603,12 @@ Freshdesk allows a certain number of requests per hour, **shared with all your o
 | 🔴 red | **paused**: the part to keep free has been reached. It resumes by itself in the next hour |
 | 🔴 red | **limit reached**: Freshdesk refused a request, of the updates or of an import, because the whole account made too many. It resumes by itself at the time shown |
 
-- What uses it: at least one request per sync (one for every 100 updated tickets), one for every ticket whose replies must be read, and a few every half hour to check the open tickets. In an import, the ticket list costs twice as much.
+- What uses it: at least one request per update (one for every 100 changed tickets), one for every ticket whose replies must be read, and a few every half hour to check the open tickets. In an import, the ticket list costs twice as much.
 - The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import.
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
 - Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
 - If Freshdesk changes the limit, for example from hours to minutes, the dashboard reads it from the answers and adapts; administrators see a notice. The same goes for the lower limits some requests can have.
-- To use less, raise **Seconds between syncs** or the two parts to keep free.
+- To use less, raise **Seconds between updates** or the two parts to keep free.
 
 ## 🤖 Bots
 
@@ -761,7 +761,7 @@ With Traefik write `traefik` in place of `nginx`. With `compose.yaml` you only n
 | "There is no Freshdesk with this domain" | write only the name before `.freshdesk.com`. Nothing was saved |
 | "Freshdesk does not answer as expected…" while saving domain or key | nothing was saved: try again shortly. If it goes on, check that the server can reach the internet |
 | "No agent found with the search…" | the key is not of an administrator and the search found nobody: add search terms in Settings |
-| "Last sync failed" | it tries again by itself at the next sync. Administrators also see the reason. If it goes on, look in the log |
+| "Last update failed" | it tries again by itself at the next one. Administrators also see the reason. If it goes on, look in the log |
 | "The API key saved from the page cannot be read" in the log | `supporttide.db.key` is missing or is another one: enter the key again |
 | "3 agents without a name (id …)" | use the key of a Freshdesk administrator, or add search terms in Settings |
 | An agent does a huge number of tickets, day and night | it may be an automatic account: see [Bots](#-bots) |
