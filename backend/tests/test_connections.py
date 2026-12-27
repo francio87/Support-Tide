@@ -62,7 +62,7 @@ def test_a_body_too_large_is_refused_even_without_its_length(server):
 
 
 def test_who_sends_many_heavy_requests_does_not_hold_up_the_others(server, monkeypatch):
-    order, go, real = [], threading.Event(), main._parse_range
+    order, sent, go, real = [], [], threading.Event(), main._parse_range
 
     def slow(from_, to):
         order.append(from_)
@@ -70,13 +70,23 @@ def test_who_sends_many_heavy_requests_does_not_hold_up_the_others(server, monke
         return real(from_, to)
     monkeypatch.setattr(main, "_parse_range", slow)
     many, one = (logged_in(name, admin=False).headers["cookie"] for name in ("many", "one"))
-    with ThreadPoolExecutor() as pool:
+
+    def until(done):  # not a fixed time: on a slow computer the request may not be there yet
+        end = time.monotonic() + 5
+        while not done():
+            assert time.monotonic() < end
+            time.sleep(.005)
+
+    def in_line():
+        return sum(s.borrowed_tokens + s.tasks_waiting for s in [turn.statistics() for turn in list(main._turns.values())])
+    with ThreadPoolExecutor(7) as pool:
         def ask(who, path):
-            sent = pool.submit(httpx.get, f"http://127.0.0.1:{server}/api/{path}", headers={"cookie": who}, timeout=10)
-            time.sleep(.05)
-            return sent
-        sent = [ask(many, f"{path}?from=2026-12-0{i}&to=2026-12-09") for i, path in enumerate(("work", "handovers", "global", "heatmap", "export.csv", "work/long"), 1)]
-        sent.append(ask(one, "global?from=2026-12-07&to=2026-12-09"))
+            sent.append(pool.submit(httpx.get, f"http://127.0.0.1:{server}/api/{path}", headers={"cookie": who}, timeout=10))
+            until(lambda: in_line() == len(sent))
+        for i, path in enumerate(("work", "handovers", "global", "heatmap", "export.csv", "work/long"), 1):
+            ask(many, f"{path}?from=2026-12-0{i}&to=2026-12-09")
+        ask(one, "global?from=2026-12-07&to=2026-12-09")
+        until(lambda: main._few.statistics().tasks_waiting == 1)  # the one of the other person
         assert len(order) == 2
         go.set()
         assert {s.result().status_code for s in sent} == {200}
