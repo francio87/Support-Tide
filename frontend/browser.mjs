@@ -1,0 +1,111 @@
+/* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
+   ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
+   The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
+   CHROME is the command that starts the browser, if it is not google-chrome. */
+import { spawn } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const PERIOD = 'period=month&from=2026-12-01&to=2026-12-31' // the made-up data ends on 24 December 2026
+/** Address, what must be there, how many charts at least. */
+const PAGES = [
+  [`/activity?${PERIOD}`, 'Agent Name 9001', 1],
+  ['/waiting', 'Agent Name 9001', 0],
+  [`/agent/9001?${PERIOD}`, 'Agent Name 9001', 1],
+  ['/calendar', 'December', 0],
+  ['/settings', 'FRESHDESK_DOMAIN', 0],
+  ['/users', 'admin', 0],
+  ['/account', 'New password', 0],
+]
+const url = process.argv[2]
+const password = process.env.ADMIN_PASSWORD
+const profile = mkdtempSync(join(tmpdir(), 'browser-'))
+const [command, ...options] = (process.env.CHROME ?? 'google-chrome').split(' ')
+const chrome = spawn(command, [...options, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=1400,1000', 'about:blank'])
+
+// whatever happens it ends: without an answer from Chrome it would wait forever
+setTimeout(() => { console.log('FAILED  Not finished after 60 seconds'); chrome.kill(); process.exit(1) }, 60_000).unref()
+
+const port = await new Promise((resolve, reject) => {
+  let text = ''
+  chrome.stderr.on('data', (d) => { const found = (text += d).match(/DevTools listening on ws:\/\/[^:]+:(\d+)/); if (found) resolve(found[1]) })
+  chrome.on('error', reject)
+  chrome.on('exit', () => reject(new Error(`Chrome did not start:\n${text}`)))
+})
+const tab = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')
+const socket = new WebSocket(tab.webSocketDebuggerUrl)
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
+
+let problems = []
+let last = 0
+const waiting = new Map()
+socket.onmessage = ({ data }) => {
+  const { id, method, params, result, error } = JSON.parse(data)
+  if (id) { waiting.get(id)(error ? Promise.reject(new Error(error.message)) : result); waiting.delete(id) }
+  // the errors of the page, those of the browser (a file or an answer that did not arrive) and what Vue writes in the console
+  if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
+  if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(`${params.entry.text} ${params.entry.url ?? ''}`)
+  if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) problems.push(params.args.map((a) => a.description ?? a.value).join(' '))
+}
+const send = (method, params = {}) => new Promise((resolve) => {
+  const id = ++last
+  waiting.set(id, resolve)
+  socket.send(JSON.stringify({ id, method, params }))
+})
+async function run(expression) {
+  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+  return result.value
+}
+async function until(expression, what) {
+  for (const end = Date.now() + 15_000; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (await run(expression)) return
+  throw new Error(`${what}. The page says:\n${await run('document.body.innerText.slice(0, 1500)')}`)
+}
+async function type(selector, text) {
+  await run(`document.querySelector(${JSON.stringify(selector)}).focus()`)
+  await send('Input.insertText', { text })
+}
+const click = (selector) => run(`document.querySelector(${JSON.stringify(selector)}).click()`)
+
+let failed = false
+try {
+  for (const domain of ['Runtime', 'Log', 'Page']) await send(`${domain}.enable`)
+  await send('Page.navigate', { url })
+  await until(`document.querySelector('[name=username]')`, 'The sign-in page did not open')
+  problems = problems.filter((p) => !p.includes('401')) // nobody is signed in yet: the page asks, and the server says so
+  await type('[name=username]', 'admin')
+  await type('[name=password]', password)
+  await click('form button')
+  await until(`document.querySelectorAll('[autocomplete=new-password]').length === 2`, 'The page did not ask to change the temporary password')
+  await type('[autocomplete=current-password]', password)
+  const chosen = `${crypto.randomUUID()}!`
+  await run(`document.querySelectorAll('[autocomplete=new-password]')[1].id = 'repeat'`)
+  await type('[autocomplete=new-password]', chosen)
+  await type('#repeat', chosen)
+  await click('form button')
+  await until(`document.querySelector('header nav')`, 'The dashboard did not open after the sign-in')
+
+  for (const [path, text, charts] of PAGES) {
+    try {
+      await run(`location.hash = ${JSON.stringify(path)}`)
+      await until(`document.querySelector('main').innerText.includes(${JSON.stringify(text)})`, `"${text}" is missing`)
+      // a chart is drawn when its canvas has more than one color
+      const drawn = `[...document.querySelectorAll('main canvas')].filter((c) => c.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 1).length`
+      await until(`${drawn} >= ${charts}`, 'A chart is blank')
+      if (problems.length) throw new Error(problems.join('\n'))
+      console.log(`ok      ${path}  charts: ${await run(drawn)}`)
+    } catch (e) {
+      failed = true
+      console.log(`FAILED  ${path}\n${e.message}`)
+    }
+    problems = []
+  }
+} catch (e) {
+  failed = true
+  console.log(`FAILED  ${[e.message, ...problems].join('\n')}`)
+}
+void send('Browser.close')
+await new Promise((resolve) => chrome.once('exit', resolve))
+rmSync(profile, { recursive: true, force: true })
+process.exit(failed ? 1 : 0)
