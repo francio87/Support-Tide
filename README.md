@@ -105,7 +105,7 @@ It restarts by itself at every save and stops with Ctrl+C. To go back to the nor
 ```bash
 dc ./test.sh                         # server tests
 dc npm --prefix frontend test        # interface tests
-dc npm --prefix frontend run build   # type check and build
+dc npm --prefix frontend run check   # type check and build, in /tmp: the running dashboard does not change
 ```
 In the same pull request, add a few lines to the [CHANGELOG](CHANGELOG.md) and, if what people see changes, update the [guide](docs/GUIDE.md).
 

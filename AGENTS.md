@@ -22,9 +22,9 @@ Startup and the Dev Container are in the [README](README.md), what the app does 
 ## Commands
 In the Dev Container, with `dc` in front (see the README):
 - `./test.sh`, or a single file: `./test.sh tests/test_work.py`
-- `npm --prefix frontend test` and `npm --prefix frontend run build` (also checks the types)
+- `npm --prefix frontend test` and `npm --prefix frontend run check` (types and build)
 
-The running server serves `frontend/dist` at once: if the backend changes too, restart it instead of only building. `.venv` is only valid where it was created: when moving from the container to the system, delete it.
+**Trials never write in the project folder**: the running server serves `frontend/dist` at once, and a new interface with the old backend breaks the page. `run check` builds in `/tmp`. For a trial with `./run.sh`, which builds in `frontend/dist`, copy the project to a new folder (`mktemp -d`), without `.env` and `data/`. To see a change in the running server: `npm --prefix frontend run build`, and a restart if the backend changes too. `.venv` is only valid where it was created: when moving from the container to the system, delete it.
 
 ## Versions and image
 - **Every version is written exactly**, so that nothing changes unless someone decides it. nginx and Traefik in `docker/` are examples: their tags move on purpose.

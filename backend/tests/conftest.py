@@ -4,8 +4,8 @@ import os
 import tempfile
 from datetime import timedelta
 
-_tmp = tempfile.mkdtemp(prefix="support-tide-test-")
-os.environ["DB_PATH"] = os.path.join(_tmp, "test.db")
+_tmp = tempfile.TemporaryDirectory(prefix="support-tide-test-")  # deleted at the end
+os.environ["DB_PATH"] = os.path.join(_tmp.name, "test.db")
 os.environ["FRESHDESK_DOMAIN"] = ""
 os.environ["FRESHDESK_API_KEY"] = ""
 os.environ["AGENT_SEARCH_TERMS"] = ""
