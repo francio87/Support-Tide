@@ -12,13 +12,13 @@
   },
   "packageRules": [
     {
-      "description": "A hacked version is usually found out within days. Python and Node do not wait: their images would move without the tests",
+      "description": "A hacked version is often found out within days. Python and Node do not wait: their images would move without the tests",
       "matchDatasources": ["npm", "pypi", "github-tags"],
       "matchUpdateTypes": ["major", "minor", "patch"],
-      "minimumReleaseAge": "7 days"
+      "minimumReleaseAge": "3 days"
     },
     {
-      "description": "It would update the packages that ours need without waiting for the 7 days",
+      "description": "It would update the packages that ours need without waiting for the 3 days",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "enabled": false
     },
