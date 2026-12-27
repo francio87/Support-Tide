@@ -2,6 +2,11 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
+## 0.5.1, not released yet
+- **Italian texts**: tickets are always "assegnati" to an agent, no longer "in carico" in some places, and always "inclusi" in a number, no longer "compresi". The same thing now has the same name everywhere.
+- **Guide and README** follow the latest version: "update" instead of "sync" also for the bots, and working days and public holidays among the Settings. The README also links how to update and how to make a backup.
+- **AGENTS.md is about 40% shorter**, for those who change the code. Removed: what the comments in the code or the guide already explain. The rules, the choices already made and the known limits stay.
+
 ## 0.5.0
 First public version. What it does, page by page, is in the [guide](https://github.com/francio87/support-tide/blob/main/docs/GUIDE.md).
 

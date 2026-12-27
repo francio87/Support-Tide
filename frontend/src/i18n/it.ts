@@ -340,7 +340,7 @@ export const it: Messages = {
       openSub: 'assegnati ora agli operatori',
       openTip: 'Ticket aperti assegnati ora a un operatore. Sono esclusi quelli in sospeso o in attesa di terzi.',
       stalled: 'Clienti senza risposta',
-      stalledSub: (days: number, unassigned: boolean) => `da oltre ${days} giorni lavorativi${unassigned ? ', compresi i non assegnati' : ''}`,
+      stalledSub: (days: number, unassigned: boolean) => `da oltre ${days} giorni lavorativi${unassigned ? ', inclusi i non assegnati' : ''}`,
       comparison: (from: string, to: string, live: boolean) => `Variazioni rispetto al periodo dal ${from} al ${to}.${live ? ' La giornata di oggi non è ancora finita.' : ''}`,
       noComparison: 'Nessun confronto: il periodo precedente inizia prima dei dati verificati.',
       quiet: (today: boolean, selected: boolean) =>
@@ -481,7 +481,7 @@ export const it: Messages = {
     empty: {
       title: 'Nessuna risposta ai clienti in questo periodo',
       text: (name: string) => `Non risultano ticket lavorati da ${name}.`,
-      open: (n: number) => `Ora ha ${count(n, 'ticket aperto', 'ticket aperti')} in carico.`,
+      open: (n: number) => `Ora ha ${count(n, 'ticket aperto assegnato', 'ticket aperti assegnati')}.`,
     },
     stats: {
       usually: (n: string) => `di solito ${n}`,
@@ -582,7 +582,7 @@ export const it: Messages = {
     addMore: 'Puoi aggiungerne altri, fino a 8.',
     noneSelected: 'Vengono mostrati tutti.',
     open: 'aperti',
-    openTitle: 'Ticket aperti in carico ora',
+    openTitle: 'Ticket aperti assegnati ora',
     openPage: (name: string) => `Apri la pagina di ${name}`,
     openPageTitle: "Apri la pagina dell'operatore",
     noResults: 'Nessun risultato.',
@@ -633,7 +633,7 @@ export const it: Messages = {
     dueOne: { overdue: 'Scaduto', soon: 'In scadenza', ok: 'Nei tempi' },
     all: 'Tutti',
     allAgents: 'Tutti gli operatori',
-    withUnassigned: (who: string, n: number) => `${who}, ${n === 1 ? 'compreso 1 non assegnato' : `compresi ${fmtInt(n)} non assegnati`}`,
+    withUnassigned: (who: string, n: number) => `${who}, ${n === 1 ? 'incluso 1 non assegnato' : `inclusi ${fmtInt(n)} non assegnati`}`,
     stats: {
       stalled: (days: number) => `Senza risposta da oltre ${days} giorni`,
       stalledSub: 'solo giorni lavorativi',
