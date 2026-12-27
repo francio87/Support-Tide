@@ -586,7 +586,7 @@ export const it: Messages = {
     openPage: (name: string) => `Apri la pagina di ${name}`,
     openPageTitle: "Apri la pagina dell'operatore",
     noResults: 'Nessun risultato.',
-    noAgents: 'Nessun operatore ancora scaricato.',
+    noAgents: 'Gli operatori compaiono dopo il primo aggiornamento.',
     groups: {
       title: 'Gruppi salvati',
       noAgents: 'Nessun operatore',

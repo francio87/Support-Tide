@@ -547,7 +547,7 @@ export const en = {
     openPage: (name: string) => `Open the page of ${name}`,
     openPageTitle: "Open the agent's page",
     noResults: 'No results.',
-    noAgents: 'No agents downloaded yet.',
+    noAgents: 'Agents appear after the first update.',
     groups: {
       title: 'Saved groups',
       noAgents: 'No agents',
