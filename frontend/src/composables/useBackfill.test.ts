@@ -15,7 +15,7 @@ it('describes the progress and the result of an import', () => {
   expect(backfillText(job({ step: 2, done: 300, total: 1200, seconds_left: 3900 }))).toBe('300/1,200 25% · 1h 05m left')
   expect(backfillText(job({ outcome: 'done', result: { checked: 20, tickets: 1, replies: 5, verified: '2026-12-01' } })))
     .toBe('20 tickets checked: 1 new ticket, 5 new replies. Data verified since 01/12/2026')
-  expect(backfillText(job({ outcome: 'done', result: { checked: 20, tickets: 0, replies: 0, verified: '2026-12-01' } }))).toContain('all already here')
+  expect(backfillText(job({ outcome: 'done', result: { checked: 20, tickets: 0, replies: 0, verified: '2026-12-01' } }))).toContain('all already present')
   expect(backfillText(job({ outcome: 'stopped', result: { checked: null, tickets: 1, replies: 5, verified: null } }))).toBe('1 new ticket, 5 new replies')
   expect(backfillText(job({ outcome: 'error', error: 'FreshdeskError: 500' }))).toBe('FreshdeskError: 500')
 })

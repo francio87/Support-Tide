@@ -112,7 +112,7 @@ const columns: Column<WaitingTicket>[] = [
           <button type="button" class="w-full rounded-control border border-line px-3 py-2 text-left hover:bg-fill aria-pressed:border-ink aria-pressed:bg-fill" :aria-pressed="filters.agent === (p.agent_id ?? 'none')" @click="pick(p.agent_id)">
             <span class="flex items-baseline justify-between gap-2"><span class="truncate font-medium">{{ p.name }}</span><span class="font-semibold tabular-nums">{{ fmtInt(sum(p.buckets)) }}</span></span>
             <span class="mt-1.5 flex h-2 gap-0.5" aria-hidden="true"><template v-for="(n, i) in p.buckets" :key="i"><span v-if="n" class="rounded-[2px]" :style="{ width: `${(n / busiest) * 100}%`, background: WAITS[i]!.color }" /></template></span>
-            <span class="mt-1 block text-caption text-ink-2">{{ t.waiting.people.stalled(p.buckets[2]) }}</span>
+            <span class="mt-1 block text-caption text-ink-2">{{ t.waiting.people.stalled(p.buckets[2], STALE_DAYS) }}</span>
           </button>
         </li>
       </ul>

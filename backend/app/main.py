@@ -905,7 +905,7 @@ def api_settings_save(body: SettingsIn):
             if changes.keys() & {"FRESHDESK_DOMAIN", "TIMEZONE"} and not db.has_tickets(conn):
                 # the tickets on their way would belong to the previous account, or time zone
                 if _syncing or (backfill_job.state(settings) or {}).get("running"):
-                    raise ApiError(409, "sync_running", "A sync or an import is running: try again shortly")
+                    raise ApiError(409, "sync_running", "An update or a history import is running: try again shortly")
                 # start again from midnight in the new time zone: earlier days were not downloaded, so they are not verified either
                 for key in ("tickets_updated_since", "complete_since", "complete_pending"):
                     db.set_state(conn, key, None)
@@ -955,7 +955,7 @@ def api_agents_refresh(body: ConnectionIn):
             agents = [{"id": id, "name": name} for id, name in db.agent_names(conn).items()]
             return {"agents": agents, "error": db.get_state(conn, "agents_error")}
     except QuotaPaused:
-        raise ApiError(409, "quota_paused", "The Freshdesk API quota has reached the reserve: try again later")
+        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused, so as not to use up the API quota: try again later")
     except FreshdeskError as e:
         raise _freshdesk_error(e.status)
     except httpx.TransportError:
@@ -1016,7 +1016,7 @@ def _user(u: sqlite3.Row) -> dict:
 @app.post("/api/login", dependencies=[Depends(_json_write_guard)])
 def api_login(body: LoginIn, request: Request, response: Response):
     if request.headers.get("origin", "").startswith("http://") and not auth.is_local(request):
-        raise ApiError(400, "https_required", "Signing in requires HTTPS: the password would travel in clear text. Open the page with https://")
+        raise ApiError(400, "https_required", "Signing in requires HTTPS: without it, someone on the network could read the password. Open the page with https://")
     with _conn() as conn:
         user = db.find_user(conn, body.name.strip())
         who = auth.who_tries(conn, request, user)
@@ -1025,8 +1025,8 @@ def api_login(body: LoginIn, request: Request, response: Response):
             # an unknown name is not written to the log: people sometimes type the password in the wrong field
             log.warning("Sign-in refused: %s, %s", user["name"] if user else "unknown name", where)
             if db.first_admin(conn):
-                raise ApiError(401, "wrong_login", "Wrong name or password")
-            raise ApiError(401, "wrong_first_login", f"Wrong name or password. At the first sign-in the name is {auth.FIRST_ADMIN} and the "
+                raise ApiError(401, "wrong_login", "Wrong user name or password")
+            raise ApiError(401, "wrong_first_login", f"Wrong user name or password. At the first sign-in the user name is {auth.FIRST_ADMIN} and the "
                            "password is in the server console, or in ADMIN_PASSWORD if it was set", name=auth.FIRST_ADMIN)
         if user["totp"]:
             if not body.code:
