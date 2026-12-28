@@ -202,11 +202,12 @@ def test_when_the_key_no_longer_sees_every_ticket_the_list_starts_again_from_the
     checked, reached = "2026-12-14T10:00:00Z", "2026-12-14T10:50:00Z"
     db.set_state(conn, "scope_checked_at", checked)
     db.set_state(conn, "tickets_updated_since", reached)
+    db.set_state(conn, "last_sync_at", "2026-12-14T10:59:00Z")
     answer["ticket_scope"] = 3
     for _ in range(2):      # at every update, until the key is right
         with pytest.raises(FreshdeskError, match=sync.KEY_SEES_PART):
             check()
-        assert (db.get_state(conn, "tickets_updated_since"), db.get_state(conn, "scope_checked_at")) == (checked, checked)
+        assert [db.get_state(conn, key) for key in ("tickets_updated_since", "scope_checked_at", "last_sync_at")] == [checked] * 3
     answer["ticket_scope"] = 1
     check()
     assert db.get_state(conn, "tickets_updated_since") == checked and db.get_state(conn, "scope_checked_at") != checked

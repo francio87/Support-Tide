@@ -612,6 +612,7 @@ Once a day, outside the **Working hours** of the Settings, the dashboard compare
 - It reads only those again, and **corrects their numbers for the past days too**. The others are not read again.
 - It needs 2 requests for every 100 tickets, plus one for every ticket to read again.
 - The result is in the [log](#-logs): "Nightly check: 640 tickets of the last 14 days compared, 0 read again, 0 missing replies found". A ticket merged into another one can be read again every night: its replies are in the other one, so none is found.
+- It does not see everything: a message missing in the middle, with others after it, and in a few tickets the last one, come back only when the ticket is updated again, because then all its messages are read.
 - If the right moment does not come for two days, for example because the computer is off at night, the check is done anyway.
 
 ## 🔋 API quota

@@ -69,6 +69,8 @@ def check_scope(conn: sqlite3.Connection, client: FreshdeskClient) -> None:
         reached = db.get_state(conn, "tickets_updated_since")
         if checked and reached and db.parse_utc(checked) < db.parse_utc(reached):
             db.set_state(conn, "tickets_updated_since", checked)
+            # "Updated at" goes back too, and after over an hour the list also asks for the dates: without them an approval would be lost
+            db.set_state(conn, "last_sync_at", min(checked, db.get_state(conn, "last_sync_at") or checked))
         db.set_state(conn, "overdue_synced_at", None)       # the open ones out of sight were taken for deleted: see sync_open
     raise FreshdeskError(f"{KEY_SEES_PART}: ticket_scope is {me['ticket_scope']}, not 1", 403)
 
