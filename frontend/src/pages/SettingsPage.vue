@@ -194,7 +194,7 @@ function restore(name: SettingName) {
 </script>
 
 <template>
-  <PageHeader :title="t.pages.settings" :sub="t.settings.sub" />
+  <PageHeader :title="t.pages.settings" :sub="t.settings.sub" :note="t.settings.note" />
 
   <p v-if="!isAdmin" class="card px-6 py-14 text-center text-ink-2">{{ t.settings.adminOnly }}</p>
   <div v-else-if="!data" class="card px-6 py-14 text-center text-ink-2">{{ isPending ? t.settings.loading : t.settings.unavailable(error?.message ?? '') }}</div>

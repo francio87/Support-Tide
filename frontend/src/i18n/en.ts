@@ -680,6 +680,7 @@ export const en = {
   },
   settings: {
     sub: 'Changes apply immediately, without a restart.',
+    note: 'They take precedence over the .env file, which is not modified.',
     adminOnly: 'Only an administrator can see and change the settings.',
     loading: 'Loading…',
     unavailable: (error: string) => `Settings not available: ${error}`,
@@ -742,7 +743,7 @@ export const en = {
     fallbackEmpty: 'empty',
     restore: (value: string) => `Restore: ${value}`,
     restoreField: (value: string, label: string) => `Restore: ${value} (${label})`,
-    restoreTip: 'The value saved here takes precedence over the .env file. Restore goes back to the value in .env or, if there is none, to the default.',
+    restoreTip: 'Goes back to the value in the .env file. If it is not there, to the default.',
     database: 'Database',
     allowedHosts: 'Host names that open the dashboard',
     /** at the end of every ⓘ */

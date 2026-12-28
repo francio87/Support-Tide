@@ -721,6 +721,7 @@ export const it: Messages = {
   },
   settings: {
     sub: 'Le modifiche vengono applicate subito, senza riavvio.',
+    note: 'Hanno la precedenza sul file .env, che non viene modificato.',
     adminOnly: 'Solo un amministratore può vedere e cambiare le impostazioni.',
     loading: 'Caricamento…',
     unavailable: (error: string) => `Impostazioni non disponibili: ${error}`,
@@ -782,7 +783,7 @@ export const it: Messages = {
     fallbackEmpty: 'vuoto',
     restore: (value: string) => `Ripristina: ${value}`,
     restoreField: (value: string, label: string) => `Ripristina: ${value} (${label})`,
-    restoreTip: 'Il valore salvato qui ha la precedenza sul file .env. Ripristina torna al valore del .env o, se non c\'è, a quello predefinito.',
+    restoreTip: 'Torna al valore del file .env. Se lì non c\'è, a quello predefinito.',
     database: 'Database',
     allowedHosts: 'Nomi host da cui è accessibile la dashboard',
     inEnv: (name: string) => `Nel file .env: ${name}`,
