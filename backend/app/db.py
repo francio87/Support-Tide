@@ -717,7 +717,7 @@ def create_group(conn: sqlite3.Connection, name: str, ids: list[int]) -> dict:
             (name, json.dumps(ids), now, now))
     except sqlite3.IntegrityError:
         raise GroupNameTaken(name)
-    return get_group(conn, cur.lastrowid)
+    return get_group(conn, cur.lastrowid)  # pyright: ignore[reportReturnType]: just created, it is there
 
 
 def update_group(conn: sqlite3.Connection, group_id: int, name: str | None, ids: list[int] | None) -> dict | None:
@@ -795,7 +795,7 @@ def create_user(conn: sqlite3.Connection, name: str, password_hash: str, admin: 
                            (name, password_hash, admin, must_change, _now()))
     except sqlite3.IntegrityError:
         raise UserNameTaken(name)
-    return get_user(conn, cur.lastrowid)
+    return get_user(conn, cur.lastrowid)  # pyright: ignore[reportReturnType]: just created, it is there
 
 
 def set_password(conn: sqlite3.Connection, user_id: int, password_hash: str, must_change: bool, verified: str | None = None) -> bool:

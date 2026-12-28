@@ -1,0 +1,15 @@
+{
+  // Types of the server code: `frontend/node_modules/.bin/pyright` from this folder. Editors with Pyright read this file too
+  "include": ["backend/app", "backend/scripts"],
+  "pythonVersion": "3.11", // the oldest that the README promises
+  "venvPath": ".",
+  "venv": ".venv",
+  // Off: on code that works they gave almost only false warnings, about a None already excluded somewhere else
+  "reportArgumentType": false,
+  "reportOptionalCall": false,
+  "reportOptionalContextManager": false,
+  "reportOptionalIterable": false,
+  "reportOptionalMemberAccess": false,
+  "reportOptionalOperand": false,
+  "reportOptionalSubscript": false
+}

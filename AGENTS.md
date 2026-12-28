@@ -22,6 +22,7 @@ Startup and the Dev Container are in the [README](README.md), what the app does 
 ## Commands
 In the Dev Container, with `dc` in front (see the README):
 - `./test.sh`, or a single file: `./test.sh tests/test_work.py`
+- `frontend/node_modules/.bin/pyright` (types of the server)
 - `npm --prefix frontend test` and `npm --prefix frontend run check` (types and build)
 
 **Trials never write in the project folder**: the running server serves `frontend/dist` at once, and a new interface with the old backend breaks the page. `run check` builds in `/tmp`. For a trial with `./run.sh`, which builds in `frontend/dist`, copy the project to a new folder (`mktemp -d`), without `.env` and `data/`. To see a change in the running server: `npm --prefix frontend run build`, and a restart if the backend changes too. `.venv` is only valid where it was created: when moving from the container to the system, delete it.
@@ -33,6 +34,8 @@ In the Dev Container, with `dc` in front (see the README):
 - **What Renovate cannot read, it skips without saying so**: the options of the command in the `.txt` files need the `=`, and in the workflows the versions of Python and Node are written in the step itself, never in a matrix. A new Python for the Dev Container, such as 3.16, is part of the name of its image and is written by hand.
 - **The image is reproducible**: the same commit gives the same digest, and the checks prove it. This is why there is no `apk upgrade`: the security fixes of Alpine arrive with the digest of the Python image.
 - The image is Alpine and the Dev Container is not: tests that pass there do not prove that the image works. The checks do: they start it, on Intel and ARM. They also check the types of the interface, which the image does not, and **open every page of that image in Chrome** with made-up data (`frontend/browser.mjs`): a page that builds can still stay blank. A new page goes in its list, or a test fails.
+- **Pyright checks the types of the server**, with the rules in `pyrightconfig.json`. It is among the npm packages because that is the official one: the one on PyPI belongs to the community and downloads the other by itself, outside our fixed versions. If it is wrong about a line, write `# pyright: ignore[rule]` there: do not turn off the rule for everyone.
+- **A new check goes in a job that already exists**: the rules of `main` on GitHub list the required jobs by name, and a pull request can be merged even if a job that is not in the list is red.
 - **Green checks must be enough to merge an update of Renovate.** What they do not try: the Dev Container, the two proxies, whose files are only read, and the real Freshdesk, which the tests simulate. Whoever changes one of these tries it by hand.
 
 ## Calculation rules

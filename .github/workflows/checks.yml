@@ -47,6 +47,13 @@ jobs:
         working-directory: backend
       - run: python -m pytest -q
         working-directory: backend
+      # In this job and not in one of its own, which GitHub would not require for the merge. Once is enough: pyrightconfig.json
+      # chooses the oldest Python
+      - name: Check the types
+        if: matrix.python == 'oldest'
+        run: |
+          npm --prefix frontend ci
+          frontend/node_modules/.bin/pyright
 
   interface:
     name: Interface

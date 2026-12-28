@@ -12,7 +12,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from typing import Iterator
+from typing import Callable, Iterator
 
 import httpx
 
@@ -82,8 +82,8 @@ class RateLimiter:
         self.off_hours_percent = 10
         self.sync_percent = 0                 # only the backfill has it
         self.max_block: float = 30.0          # longest wait before giving up (seconds)
-        self.on_change = None                 # callback(snapshot) to save/show the quota
-        self.off_hours = None                 # callback(datetime) -> bool; None = fixed reserve
+        self.on_change: Callable[[dict], None] | None = None        # to save/show the quota: it receives snapshot()
+        self.off_hours: Callable[[datetime], bool] | None = None    # None = fixed reserve
         self._lock = threading.Lock()
         self._next = 0.0
         self._last_mono = 0.0
