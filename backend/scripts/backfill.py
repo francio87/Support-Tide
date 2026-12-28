@@ -118,6 +118,7 @@ def main() -> int:
 def _import(settings, start: date) -> int:
     since = datetime(start.year, start.month, start.day, tzinfo=settings.tz).astimezone(timezone.utc)
     changes: Counter[str] = Counter()
+    outcome: dict
     began = time.monotonic()
     stop_on_signals()
     backfill_job.write_state(settings, start)

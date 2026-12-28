@@ -4,12 +4,22 @@
   "pythonVersion": "3.11", // the oldest that the README promises
   "venvPath": ".",
   "venv": ".venv",
-  // Off: on code that works they gave almost only false warnings, about a None already excluded somewhere else
-  "reportArgumentType": false,
-  "reportOptionalCall": false,
-  "reportOptionalContextManager": false,
-  "reportOptionalIterable": false,
-  "reportOptionalMemberAccess": false,
-  "reportOptionalOperand": false,
-  "reportOptionalSubscript": false
+  "reportOptionalOperand": false, // on code that works it gave only false warnings, about a None already excluded somewhere else
+  "reportUnnecessaryTypeIgnoreComment": "error",
+  "reportUnusedExpression": "error",
+  "reportUnusedImport": "error",
+  "reportUnusedVariable": "error",
+  "executionEnvironments": [
+    // The server runs from `backend`: imports start there. In the tests a None or a wrong type already makes the test fail
+    {
+      "root": "backend/tests",
+      "extraPaths": ["backend"],
+      "reportArgumentType": false,
+      "reportOptionalContextManager": false,
+      "reportOptionalIterable": false,
+      "reportOptionalMemberAccess": false,
+      "reportOptionalSubscript": false
+    },
+    { "root": "backend" }
+  ]
 }

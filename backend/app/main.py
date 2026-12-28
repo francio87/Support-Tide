@@ -266,7 +266,7 @@ def _parse_range(from_: str | None, to: str | None) -> tuple[date, date]:
     return start, end
 
 
-def _check_granularity(g: str) -> str:
+def _check_granularity(g: str) -> stats.Granularity:
     if g not in ("day", "week", "month"):
         raise HTTPException(400, "granularity must be day, week or month")
     return g
@@ -388,7 +388,7 @@ def api_today(agents: str | None = None, day: str | None = Query(None, alias="da
     }
 
 
-def _history(ids: list[int], start: date, end: date, granularity: str, metric: str, only: list[int] = []) -> dict:
+def _history(ids: list[int], start: date, end: date, granularity: stats.Granularity, metric: str, only: list[int] = []) -> dict:
     """ids: agents to list in `series`; only: count just these in the totals too."""
     with _conn() as conn:
         names = db.agent_names(conn)
@@ -462,7 +462,7 @@ def _typical_together(conn, before: date, ids: list[int]) -> dict:
         totals = Counter()
         for r in rows:
             totals[r["day"]] += r["n"]
-        return stats.typical_days(({"day": d, "responder_id": None, "n": n} for d, n in totals.items()), full).get(None)
+        return stats.typical_days(({"day": d, "responder_id": 0, "n": n} for d, n in totals.items()), full).get(0)
 
     return {"worked": typical(_only(db.metric_daily_rows(conn, "worked", start, end), ids)),
             # those just created often have no agent yet: for the selected ones alone they would always look few
@@ -550,7 +550,7 @@ def api_handovers(from_: str | None = Query(None, alias="from"), to: str | None 
         since = db.get_state(conn, "assignments_since")
         midnight = lambda d: datetime(d.year, d.month, d.day, tzinfo=settings.tz)
         recorded = db.handovers(conn, midnight(start), midnight(end + timedelta(days=1)))
-        guessed = db.estimated_handovers(conn, start, min(end, db.parse_utc(since).astimezone(settings.tz).date()))
+        guessed = db.estimated_handovers(conn, start, min(end, db.parse_utc(since).astimezone(settings.tz).date()))  # pyright: ignore[reportArgumentType]: there since the database was created
     found = [(db.parse_utc(r["changed_at_utc"]).astimezone(settings.tz).date().isoformat(), r["from_id"], r["to_id"],
               r["ticket_id"], r["subject"], False) for r in recorded]
     found += [(*r.values(), True) for r in guessed]
@@ -695,9 +695,9 @@ def api_group_create(body: GroupIn):
     name, ids = _clean_group(body, partial=False)
     with _conn() as conn:
         try:
-            g = db.create_group(conn, name, ids)
+            g = db.create_group(conn, name, ids)  # pyright: ignore[reportArgumentType]: not partial, both are there
         except db.GroupNameTaken:
-            raise ApiError(409, "group_exists", f'There is already a group "{name}"', name=name)
+            raise ApiError(409, "group_exists", f'There is already a group "{name}"', name=name)  # pyright: ignore[reportArgumentType]: only a name can be taken
     log.info("Group created (local DB): %s, %d agents", g["name"], len(g["ids"]))
     return g
 
@@ -709,7 +709,7 @@ def api_group_update(group_id: Id, body: GroupIn):
         try:
             g = db.update_group(conn, group_id, name, ids)
         except db.GroupNameTaken:
-            raise ApiError(409, "group_exists", f'There is already a group "{name}"', name=name)
+            raise ApiError(409, "group_exists", f'There is already a group "{name}"', name=name)  # pyright: ignore[reportArgumentType]: only a name can be taken
     if g is None:
         raise ApiError(404, "group_not_found", "Group not found")
     log.info("Group updated (local DB): %s", g["name"])
@@ -1021,8 +1021,8 @@ def api_login(body: LoginIn, request: Request, response: Response):
     with _conn() as conn:
         user = db.find_user(conn, body.name.strip())
         who = auth.who_tries(conn, request, user)
-        where = f"{who}, {request.client.host}" if who.startswith("browser") else who
-        if not auth.check_password(who, body.password, user["password"] if user else None):
+        where = f"{who}, {request.client.host}" if request.client and who.startswith("browser") else who
+        if not auth.check_password(who, body.password, user["password"] if user else None) or user is None:
             # an unknown name is not written to the log: people sometimes type the password in the wrong field
             log.warning("Sign-in refused: %s, %s", user["name"] if user else "unknown name", where)
             if db.first_admin(conn):
@@ -1075,7 +1075,7 @@ def api_change_password(body: PasswordIn, request: Request, response: Response):
             if not current or current["totp"] != user["totp"] or not db.set_password(conn, user["id"], hashed, must_change=False, verified=user["password"]):
                 raise ApiError(409, "password_changed", "The password was changed in the meantime: sign in again")
             auth.enter(conn, request, response, user["id"])
-            return _user(db.get_user(conn, user["id"]))
+            return _user(db.get_user(conn, user["id"]))  # pyright: ignore[reportArgumentType]: found above, in the same transaction
 
 
 @app.put("/api/me/language", status_code=204, dependencies=[Depends(_json_write_guard)])
@@ -1177,7 +1177,7 @@ def api_user_role(user_id: Id, body: RoleIn, request: Request):
         name = _other_user(conn, request, user_id)["name"]
         db.set_admin(conn, user_id, body.admin)
         log.info("Role of %s: %s", name, "administrator" if body.admin else "read-only")
-        return _user(db.get_user(conn, user_id))
+        return _user(db.get_user(conn, user_id))  # pyright: ignore[reportArgumentType]: found above, in the same transaction
 
 
 @app.post("/api/users/{user_id}/password", dependencies=[Depends(_json_write_guard)])
@@ -1188,7 +1188,7 @@ def api_user_reset(user_id: Id, request: Request):
         user = _other_user(conn, request, user_id)
         db.set_password(conn, user_id, hashed, must_change=True)
         log.info("Password reset: %s", user["name"])
-        return {**_user(db.get_user(conn, user_id)), "password": password}
+        return {**_user(db.get_user(conn, user_id)), "password": password}  # pyright: ignore[reportArgumentType]: found above, in the same transaction
 
 
 @app.delete("/api/users/{user_id}/totp", status_code=204, dependencies=[Depends(_delete_guard)])

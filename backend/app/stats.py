@@ -114,7 +114,7 @@ def metric_hourly(rows: Iterable, metric: str, agent_ids: list[int], current_hou
         return {"hourly": list(h), "cumulative": c, "total": c[-1] if c else 0}
 
     everyone = [pack(a) for a in hourly]
-    all_ = {
+    all_: dict = {
         "hourly": [sum(p["hourly"][i] for p in everyone) for i in range(n_hours)],
         "cumulative": [sum(p["cumulative"][i] for p in everyone) for i in range(n_hours)],
     }

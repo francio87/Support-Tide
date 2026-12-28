@@ -29,7 +29,7 @@ def run(tmp_path, monkeypatch):
                             lambda *a: FreshdeskClient(*a, transport=httpx.MockTransport(handler)))
         return backfill.main(), db.connect(settings.db_path)
 
-    setattr(go, "db_path", settings.db_path)
+    go.db_path = settings.db_path  # pyright: ignore[reportFunctionMemberAccess]
     yield go
     for s, h in old.items():
         signal.signal(s, h)

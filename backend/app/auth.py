@@ -151,7 +151,7 @@ def who_tries(conn: sqlite3.Connection, request: Request, user: sqlite3.Row | No
     token = _token(request)
     # it searches even if `user` does not exist, or the time taken would tell which names do
     known = db.session_user(conn, _digest(token), expired=True) if token else None
-    return f"browser {_digest(token)[:12]}" if known and user and known["id"] == user["id"] else f"address {_address(request)}"
+    return f"browser {_digest(token)[:12]}" if token and known and user and known["id"] == user["id"] else f"address {_address(request)}"
 
 
 def check_password(who: str, password: str, stored: str | None) -> bool:
@@ -233,7 +233,8 @@ def enter(conn: sqlite3.Connection, request: Request, response: Response, user_i
 
 def leave(conn: sqlite3.Connection, request: Request) -> None:
     # the cookie stays: it no longer gives access, but it says that the user has signed in from this browser before
-    db.expire_session(conn, _digest(_token(request)))
+    if token := _token(request):
+        db.expire_session(conn, _digest(token))
 
 
 def current_user(conn: sqlite3.Connection, request: Request) -> sqlite3.Row | None:
@@ -269,7 +270,7 @@ def _totp_key(db_path: Path, seed: str, create: bool = False) -> bytes | None:
 def start_totp(conn: sqlite3.Connection, db_path: Path, user: sqlite3.Row) -> dict:
     """New key, to be confirmed with a code: until then 2FA is not on."""
     seed = secrets.token_hex(16)
-    key = base64.b32encode(_totp_key(db_path, seed, create=True)).decode()
+    key = base64.b32encode(_totp_key(db_path, seed, create=True)).decode()  # pyright: ignore[reportArgumentType]: just created, it is there
     db.start_totp(conn, user["id"], seed)
     return {"secret": key, "uri": f"otpauth://totp/Support%20Tide:{quote(user['name'], safe='')}?secret={key}&issuer=Support%20Tide"}
 
