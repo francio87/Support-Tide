@@ -143,7 +143,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
           :title="t.shell.importHint(backfillText(status.backfill))" @click="backfillDialog = ''">{{ t.backfill.inProgress }}</button>
         <span v-if="status && status.conversations_backlog > 0" class="text-caption text-ink-2 max-[1150px]:hidden"
           :title="t.shell.backlogHint">{{ t.importing.toRead(status.conversations_backlog) }}</span>
-        <QuotaRing v-if="status?.api_quota?.total" :quota="status.api_quota" />
+        <QuotaRing v-if="status?.api_quota?.total" :quota="status.api_quota" :importing="status.backfill?.running" />
         <RouterLink :to="onCalendar ? lastPage : '/calendar'" class="icon-btn size-9" :class="{ 'bg-fill text-ink': onCalendar }"
           :aria-label="onCalendar ? t.shell.closeCalendar : t.shell.calendar"
           :title="onCalendar ? t.shell.previousPage : t.shell.calendar"><AppIcon name="calendar" /></RouterLink>

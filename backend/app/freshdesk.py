@@ -125,6 +125,10 @@ class RateLimiter:
         start = self.window_start or self.window_end - timedelta(hours=1)
         return max(1.0, (self.window_end - start).total_seconds())
 
+    def _stop_percent(self, now: datetime) -> float:
+        """Where the updates stop, in %. Off hours the reserve gets there little by little, and until then they only slow down."""
+        return self.off_hours_percent if self._scaling(now) else self.reserve_percent
+
     def _percent_now(self) -> float:
         """The reserve in force right now, in %."""
         now = datetime.now(timezone.utc)
@@ -151,6 +155,8 @@ class RateLimiter:
             "remaining": self.remaining if valid else self.total,
             "reserve": self.reserve() if self.total else None,
             "reserve_percent": self.reserve_percent,
+            "stop": int(self.total * self._stop_percent(now) / 100) if self.total else None,
+            "sync_part": self._sync_part(),
             "window_end": self.window_end.isoformat() if self.window_end and valid else None,
             "window_seconds": round(self._window_seconds()) if self.window_start and self.window_end else None,
             "observed_at": self.observed_at.isoformat() if self.observed_at else None,
