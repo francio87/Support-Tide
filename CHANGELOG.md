@@ -2,6 +2,10 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
+## 0.5.2, not released yet
+
+- **The API quota to keep free can go down to 0**, in Settings and in `.env`, both in working hours and outside them. Before, the page refused less than 40% and 10%, and a lower number in `.env` was raised without a word. How much to keep free depends on the account: with a very high limit, or without other integrations, 40% was wasted. 40% and 10% stay for those who have not chosen, and 90% stays the maximum. **If in `.env` you had written a number lower than these, it now applies**: check that it leaves enough for your other integrations. The help of the two entries says so too.
+
 ## 0.5.1
 
 ### Breaking changes
