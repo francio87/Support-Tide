@@ -70,7 +70,7 @@ function saved() {
     <form v-else-if="step === 'scan' && key" class="@container" @submit.prevent="confirmCode">
       <div>
         <FormRow name="totp-key" group :label="t.auth.twoFactor.scan">
-          <template #under><p class="mt-2 max-w-2xl text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
+          <template #under><p class="mt-2 text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
             {{ t.auth.twoFactor.onPhone }} <a class="link" :href="key.uri">{{ t.auth.twoFactor.openApp }}</a>.</p></template>
           <img :src="qr!" :alt="t.auth.twoFactor.qr" class="size-48 rounded-control bg-white" />
         </FormRow>

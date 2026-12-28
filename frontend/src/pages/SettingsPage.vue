@@ -206,12 +206,10 @@ function restore(name: SettingName) {
     <BaseCard v-for="card in CARDS" :id="`settings-${card.id}`" :key="card.id" :title="cards[card.id]" :sub="card.id === 'quota' ? t.settings.quotaShared : undefined" class="scroll-mt-22">
       <div class="@container">
         <FormRow v-for="f in card.fields.filter((f) => !isLocked(f.name))" :key="f.name" :name="f.name" :label="fields[f.name].label" :help="help(f.name)" :tip="tip(f.name)" :group="GROUPS.includes(f.name)">
-          <template #side>
-            <button v-if="data.saved.includes(f.name)" type="button" class="flex min-h-9 items-center gap-1.5 text-left text-caption" :disabled="save.isPending.value" :data-tip="t.settings.restoreTip"
-              :aria-label="t.settings.restoreField(defaultText(f.name), fields[f.name].label)" @click="restore(f.name)"><AppIcon name="history" :size="14" class="shrink-0" /><span class="link wrap-anywhere">{{ t.settings.restore(defaultText(f.name)) }}</span></button>
-          </template>
           <template #under>
             <RouterLink v-if="f.name === 'HOLIDAYS' && shown(f.name) === 'custom'" to="/calendar" class="link">{{ t.settings.openCalendar }}</RouterLink>
+            <button v-if="data.saved.includes(f.name)" type="button" class="mt-2 flex items-center gap-1.5 text-left text-caption" :disabled="save.isPending.value" :data-tip="t.settings.restoreTip"
+              :aria-label="t.settings.restoreField(defaultText(f.name), fields[f.name].label)" @click="restore(f.name)"><AppIcon name="history" :size="14" class="shrink-0" /><span class="link wrap-anywhere">{{ t.settings.restore(defaultText(f.name)) }}</span></button>
           </template>
 
           <template v-if="f.name === 'BOT_AGENT_IDS'">

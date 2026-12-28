@@ -519,7 +519,7 @@ Next to every name there is an **ⓘ**: it explains the entry better and says it
 
 ### Page or `.env`?
 
-What you save on the page wins, then the `.env` file, then the default. The page never modifies `.env`. Next to every entry saved on the page, **Restore** goes back to the value in `.env` or to the default, and shows which one it is.
+What you save on the page wins, then the `.env` file, then the default. The page never modifies `.env`. Under every entry saved on the page, **Restore** goes back to the value in `.env` or to the default, and shows which one it is.
 
 > [!NOTE]
 > If you change an entry in `.env` and nothing happens, it has probably been saved on the page: restore it there. Changes to `.env` need a restart: on a server `docker compose up -d`, because `docker compose restart` does not read the file again.
