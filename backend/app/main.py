@@ -847,7 +847,8 @@ class SettingsIn(ConnectionIn):
     MAX_REQUESTS_PER_MINUTE: int | None = Field(None, ge=1, le=1000)
     QUOTA_RESERVE_PERCENT: int | None = Field(None, ge=0, le=90)
     QUOTA_RESERVE_OFF_HOURS: int | None = Field(None, ge=0, le=90)
-    TICKET_BASE_URL: str | None = Field(None, max_length=200, pattern=r"^(https?://[^\s/?#]+(/[^\s?#]*)?)?$")
+    # without https:// a ":" can only be before a port, or "javascript:..." would be accepted, and an "@" means an email address
+    TICKET_BASE_URL: str | None = Field(None, max_length=200, pattern=r"^((https?://[^\s/?#]+|[^\s/?#:@]+(:[0-9]+)?)(/[^\s?#]*)?)?$")
     BOT_AGENT_IDS: list[Id] | None = Field(None, max_length=200)
 
 

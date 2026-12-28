@@ -17,7 +17,7 @@ import { zoneName, ZONES, zonesByArea } from '@/lib/zones'
 
 const { cards, fields } = t.settings
 interface Field { name: SettingName; input?: Record<string, unknown>; /** next to a number */ unit?: string }
-/* The patterns are those of the server (ConnectionIn in main.py). Freshdesk does not document the format of its keys, and their length varies:
+/* The patterns are those of the server (ConnectionIn and SettingsIn in main.py). Freshdesk does not document the format of its keys, and their length varies:
    only what can never be right is refused here, the rest is tried with Freshdesk. */
 const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
   { id: 'freshdesk', fields: [
@@ -25,7 +25,7 @@ const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
       title: fields.FRESHDESK_DOMAIN.title, placeholder: fields.FRESHDESK_DOMAIN.placeholder } },
     { name: 'FRESHDESK_API_KEY',
       input: { type: 'password', autocomplete: 'new-password', pattern: '\\s*[!-~]+\\s*', maxlength: 200, title: fields.FRESHDESK_API_KEY.title } },
-    { name: 'TICKET_BASE_URL', input: { pattern: 'https?://[^\\s\\/?#]+(/[^\\s?#]*)?', maxlength: 200, title: fields.TICKET_BASE_URL.title } },
+    { name: 'TICKET_BASE_URL', input: { pattern: '(https?://[^\\s\\/?#]+|[^\\s\\/?#:@]+(:[0-9]+)?)(/[^\\s?#]*)?', maxlength: 200, title: fields.TICKET_BASE_URL.title } },
   ] },
   { id: 'agents', fields: [
     { name: 'BOT_AGENT_IDS' },
