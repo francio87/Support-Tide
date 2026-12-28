@@ -13,6 +13,7 @@ import { isAdmin } from '@/composables/useSession'
 import { t } from '@/i18n'
 import { locale } from '@/i18n/language'
 import { mayLeave, unsaved } from '@/lib/unsaved'
+import { zoneName, ZONES, zonesByArea } from '@/lib/zones'
 
 const { cards, fields } = t.settings
 interface Field { name: SettingName; input?: Record<string, unknown>; /** next to a number */ unit?: string }
@@ -38,14 +39,13 @@ const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
     { name: 'WORK_HOURS' },
   ] },
   { id: 'app', fields: [
-    { name: 'TIMEZONE', input: { required: true, list: 'timezones' } },
+    { name: 'TIMEZONE' },
     { name: 'WORKDAYS' },
     { name: 'HOLIDAYS' },
     { name: 'LOG_LEVEL' },
   ] },
 ]
 const LEVELS = ['DEBUG', 'INFO', 'WARNING']
-const TIMEZONES = Intl.supportedValuesOf('timeZone')
 /** Several controls in one entry. */
 const GROUPS: SettingName[] = ['BOT_AGENT_IDS', 'WORKDAYS', 'WORK_HOURS']
 
@@ -73,8 +73,11 @@ function onInput(name: SettingName, e: Event) {
 // on a new installation the time zone is that of the browser: once there are tickets it can no longer change
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 watch(() => data.value?.suggest_timezone, (suggest) => {
-  if (suggest && !edits.value.TIMEZONE && TIMEZONES.includes(browserZone)) edit('TIMEZONE', browserZone)
+  if (suggest && !edits.value.TIMEZONE && ZONES.includes(browserZone)) edit('TIMEZONE', browserZone)
 }, { immediate: true })
+/* On its own, so that the list is built again only when the zone changes: it is over 400 names. */
+const zoneInUse = computed(() => data.value!.values.TIMEZONE)
+const zones = computed(() => zonesByArea(zoneInUse.value))
 
 // whoever leaves is asked first, but not for the suggested time zone alone: they have not changed anything
 watchEffect(() => {
@@ -118,6 +121,7 @@ function defaultText(name: SettingName): string {
   const value = data.value!.defaults[name]
   if (name === 'FRESHDESK_API_KEY') return value ? t.settings.fallbackKey : t.settings.fallbackNoKey
   if (name === 'HOLIDAYS') return t.settings.holidayLists[value as HolidayList]
+  if (name === 'TIMEZONE') return zoneName(value as string)
   if (name === 'WORKDAYS') return dayNames(value as Weekday[])
   if (name === 'WORK_HOURS') return String(value).split('-').map(hour).join('–')
   return Array.isArray(value) ? names(value as number[]) : String(value) || t.settings.fallbackEmpty
@@ -192,7 +196,7 @@ function restore(name: SettingName) {
               <button type="button" class="link" :disabled="save.isPending.value" :aria-label="t.settings.restoreField(fields[f.name].label)" @click="restore(f.name)">{{ t.settings.restore }}</button></p>
           </template>
 
-          <p v-if="isLocked(f.name)" class="font-medium wrap-anywhere @2xl:pt-0.5">{{ shown(f.name) }}</p>
+          <p v-if="isLocked(f.name)" class="font-medium wrap-anywhere @2xl:pt-0.5">{{ f.name === 'TIMEZONE' ? zoneName(data.values.TIMEZONE) : shown(f.name) }}</p>
           <template v-else-if="f.name === 'BOT_AGENT_IDS'">
             <p v-if="!agents.length" class="text-ink-2">{{ t.settings.agentsLater }}</p>
             <div v-else class="max-h-44 overflow-y-auto rounded-control border border-line p-1">
@@ -208,6 +212,11 @@ function restore(name: SettingName) {
           </template>
           <select v-else-if="f.name === 'HOLIDAYS'" :id="f.name" class="field w-full" :value="shown(f.name)" :aria-describedby="`${f.name}-help`" @change="onInput(f.name, $event)">
             <option v-for="(label, id) in t.settings.holidayLists" :key="id" :value="id">{{ label }}</option>
+          </select>
+          <select v-else-if="f.name === 'TIMEZONE'" :id="f.name" class="field w-full truncate" :value="shown(f.name)" :aria-describedby="`${f.name}-help`" @change="onInput(f.name, $event)">
+            <optgroup v-for="area in zones" :key="area.label" :label="area.label">
+              <option v-for="zone in area.zones" :key="zone.id" :value="zone.id">{{ zone.name }}</option>
+            </optgroup>
           </select>
           <!-- as in the Calendar: a working day is filled, a day off is not -->
           <div v-else-if="f.name === 'WORKDAYS'" class="flex gap-1">
@@ -244,7 +253,6 @@ function restore(name: SettingName) {
         </template>
       </div>
     </BaseCard>
-    <datalist id="timezones"><option v-for="tz in TIMEZONES" :key="tz" :value="tz" /></datalist>
 
     <!-- only when there is something to save: until then nothing covers the page -->
     <div class="sticky bottom-4 z-10" role="status">
