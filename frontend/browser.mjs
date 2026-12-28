@@ -1,4 +1,5 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
+   Then it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
    CHROME is the command that starts the browser, if it is not google-chrome. */
@@ -18,6 +19,8 @@ const PAGES = [
   ['/users', 'admin', 0],
   ['/account', 'New password', 0],
 ]
+/** How many charts are drawn: those whose canvas has more than one color. */
+const DRAWN = `[...document.querySelectorAll('main canvas')].filter((c) => c.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 1).length`
 const url = process.argv[2]
 const password = process.env.ADMIN_PASSWORD
 const profile = mkdtempSync(join(tmpdir(), 'browser-'))
@@ -90,17 +93,28 @@ try {
     try {
       await run(`location.hash = ${JSON.stringify(path)}`)
       await until(`document.querySelector('main').innerText.includes(${JSON.stringify(text)})`, `"${text}" is missing`)
-      // a chart is drawn when its canvas has more than one color
-      const drawn = `[...document.querySelectorAll('main canvas')].filter((c) => c.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 1).length`
-      await until(`${drawn} >= ${charts}`, 'A chart is blank')
+      await until(`${DRAWN} >= ${charts}`, 'A chart is blank')
       if (problems.length) throw new Error(problems.join('\n'))
-      console.log(`ok      ${path}  charts: ${await run(drawn)}`)
+      console.log(`ok      ${path}  charts: ${await run(DRAWN)}`)
     } catch (e) {
       failed = true
       console.log(`FAILED  ${path}\n${e.message}`)
     }
     problems = []
   }
+
+  // every theme of the picker must be applied at once, with colors of its own and the chart drawn again
+  await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)
+  await until(`document.querySelector('main canvas')`, 'The chart is missing')
+  const seen = new Set()
+  const themes = await run(`document.querySelectorAll('#theme-menu fieldset input').length`)
+  for (let i = 0; i < themes; i++) {
+    await run(`document.querySelectorAll('#theme-menu fieldset input')[${i}].click()`)
+    seen.add(await run(`getComputedStyle(document.body).backgroundColor`))
+    await until(DRAWN + ' >= 1', 'A chart is blank')
+  }
+  if (themes < 2 || seen.size !== themes || problems.length) throw new Error([`${themes} themes, ${seen.size} different pages`, ...problems].join('\n'))
+  console.log(`ok      ${themes} themes`)
 } catch (e) {
   failed = true
   console.log(`FAILED  ${[e.message, ...problems].join('\n')}`)

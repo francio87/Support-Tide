@@ -10,11 +10,12 @@ import BackfillDialog from '@/components/BackfillDialog.vue'
 import OperatorSidebar from '@/components/OperatorSidebar.vue'
 import QuotaRing from '@/components/QuotaRing.vue'
 import ScopeToggle from '@/components/ScopeToggle.vue'
+import ThemePicker from '@/components/ThemePicker.vue'
 import TooltipHost from '@/components/TooltipHost.vue'
 import { backfillDialog, backfillText } from '@/composables/useBackfill'
 import { selected, setSelected } from '@/composables/useSelection'
 import { isAdmin, logout, me, setLanguage } from '@/composables/useSession'
-import { themePref } from '@/composables/useTheme'
+import { endPreview, shown, switchMode } from '@/composables/useTheme'
 import { t } from '@/i18n'
 import { language, LANGUAGES, type Language } from '@/i18n/language'
 import { fmtDate, fmtTime, timezone } from '@/lib/format'
@@ -23,7 +24,7 @@ const NAV = [
   { to: '/activity', label: t.pages.activity },
   { to: '/waiting', label: t.pages.waiting },
 ]
-const ACTIVE = 'text-ink font-semibold after:bg-ink'
+const ACTIVE = 'text-ink font-semibold after:bg-mark'
 
 const { data: status, isError: offline } = useStatus()
 const { data: agents } = useAgents()
@@ -114,7 +115,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
 <template>
   <button type="button" class="btn btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-3" @click="main?.focus()">{{ t.shell.skipToContent }}</button>
 
-  <header class="z-20 border-b border-line bg-page min-[900px]:sticky min-[900px]:top-0">
+  <header class="z-20 border-b border-line bg-shell min-[900px]:sticky min-[900px]:top-0">
     <div class="mx-auto flex max-w-[1520px] flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3 max-sm:gap-x-3 max-sm:px-4 max-sm:pb-0">
       <div class="mr-auto max-sm:min-w-0 max-sm:flex-1 min-[900px]:mr-0 min-[900px]:w-52">
         <div class="text-lead leading-tight font-semibold tracking-tight"><RouterLink to="/activity" :title="t.shell.goHome"><AppLogo class="mr-1.5 size-5 align-[-4px]" />Support Tide</RouterLink> <span v-if="status" class="text-caption font-normal tracking-normal text-ink-2 max-sm:hidden">{{ status.version }}</span></div>
@@ -137,12 +138,9 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
         <RouterLink :to="onCalendar ? lastPage : '/calendar'" class="icon-btn size-9" :class="{ 'bg-fill text-ink': onCalendar }"
           :aria-label="onCalendar ? t.shell.closeCalendar : t.shell.calendar"
           :title="onCalendar ? t.shell.previousPage : t.shell.calendar"><AppIcon name="calendar" /></RouterLink>
-        <!-- The native menu, transparent, sits on top of the icon: keyboard and phone work by themselves. -->
-        <div class="relative flex h-9 items-center gap-1 rounded-control px-2 text-ink-2 hover:bg-fill hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
-          <AppIcon :name="themePref" /><AppIcon name="down" :size="12" />
-          <select v-model="themePref" class="absolute inset-0 w-full bg-surface text-ink opacity-0" :aria-label="t.shell.theme" :title="t.shell.themeHint">
-            <option v-for="(name, theme) in t.shell.themes" :key="theme" :value="theme">{{ name }}</option>
-          </select>
+        <div class="flex">
+          <button type="button" class="icon-btn size-9" :aria-label="t.shell.switchTheme[shown]" :title="t.shell.switchTheme[shown]" @click="switchMode"><AppIcon :name="shown" /></button>
+          <button type="button" class="icon-btn h-9 w-6" popovertarget="theme-menu" :aria-label="t.shell.chooseTheme" :title="t.shell.chooseTheme"><AppIcon name="down" :size="12" /></button>
         </div>
         <button type="button" class="icon-btn size-9" popovertarget="user-menu" :aria-label="t.shell.user(me?.name)" :title="me?.name"><AppIcon name="user" /></button>
       </div>
@@ -193,6 +191,8 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
     <!-- required by the license: whoever uses the app from the network must find the source of the version they are using -->
     <p class="mt-2 border-t border-line px-3 pt-2.5 pb-1 text-caption text-ink-2">Support Tide {{ status?.version }} · <a class="link" :href="SOURCE" target="_blank" rel="noopener">{{ t.shell.source }}</a></p>
   </div>
+  <div id="theme-menu" popover role="dialog" :aria-label="t.shell.chooseTheme" class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-4 text-ink shadow-xl max-sm:right-4"
+    @toggle="$event.newState === 'closed' && endPreview()"><ThemePicker /></div>
   <BackfillDialog />
   <TooltipHost />
 </template>

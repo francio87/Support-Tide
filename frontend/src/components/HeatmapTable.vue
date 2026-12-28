@@ -40,7 +40,7 @@ const tip = (r: HeatRow, i: number) => `${r.label} · ${props.columns[i]!.title}
       <tbody>
         <tr v-for="r in rows" :key="r.key">
           <th scope="row" class="sticky left-0 z-1 max-w-40 truncate bg-surface pr-3 text-left text-body font-normal"><slot name="row" :row="r">{{ r.label }}</slot></th>
-          <td v-for="(v, i) in r.values" :key="i" class="h-8 rounded-[5px] bg-page p-0 text-center text-ink-2 hover:outline-2 hover:outline-ink" :style="style(v)" :data-tip="tip(r, i)">{{ v || '·' }}</td>
+          <td v-for="(v, i) in r.values" :key="i" class="h-8 rounded-[5px] bg-(--heat-0) p-0 text-center text-ink-2 hover:outline-2 hover:outline-ink" :style="style(v)" :data-tip="tip(r, i)">{{ v || '·' }}</td>
         </tr>
       </tbody>
     </table>

@@ -1,65 +1,88 @@
 @import "tailwindcss";
 
-/* Palette: light and dark chosen separately, not inverted. Agent colors as in the previous UI.
-   First touch (new) and follow-ups (old) checked with the dataviz validator: contrast >= 3:1, distinct from each other and from the agents
-   even with protan/deutan color blindness. Do not change them by eye. */
-:root {
+/* Palettes: three light and three dark, each chosen on its own surfaces, not inverted. The ids are in useTheme.ts, the names in i18n.
+   They apply to any element with data-theme, not only to the page: the picker draws every theme with its own colors.
+   First touch (new) and follow-ups (old), waits and agents checked with the dataviz validator on every surface, also with protan/deutan
+   color blindness. Do not change them by eye: useTheme.test.ts measures the contrast. Some agents stay under 3:1 on light: their name is next to them. */
+[data-theme^="light"] {
   color-scheme: light;
-  --page: #f9f9f9;
-  --surface: #ffffff;
-  --fill: #f0f0f0;
-  --raised: #ffffff;
-  --ink: #191919;
-  --ink-2: #666666;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
-  --line: rgba(11, 11, 11, 0.1);
-  --accent: #257de0;
-  --shadow: 0 0 0 1px rgba(11, 11, 11, 0.05), 0 1px 2px rgba(11, 11, 11, 0.03), 0 10px 28px -14px rgba(11, 11, 11, 0.1);
-  --danger-bg: #fdecec;
-  --danger-ink: #a12828;
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-  --others: #8c8c8c;
-  --new: #86198f;
-  --old: #8093ab;
-  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  --series-1: #257de0; --series-2: #eb6a26; --series-3: #00af8c; --series-4: #e99d00;
+  --series-5: #e476a3; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  --others: #8b8b8b;
+  --new: #86198f; --old: #788ba2;
+  --good: #00a00f; --warning: #fbb315; --critical: #dc3c3d; --danger-ink: #9a2927;
   /* ordered ramp: short, medium, long wait */
-  --wait-1: #84b9f3; --wait-2: #338ced; --wait-3: #1757ac;
-  /* heatmap ramp, with the text color readable on each step */
-  --heat-1: #e6f1fe; --heat-2: #cce3fd; --heat-3: #9dc8f7; --heat-4: #519ced; --heat-5: #1757ac;
-  --heat-ink-1: #191919; --heat-ink-2: #191919; --heat-ink-3: #191919; --heat-ink-4: #191919; --heat-ink-5: #ffffff;
+  --wait-1: #508fd6; --wait-2: #146ec3; --wait-3: #004384;
+  /* text color readable on each step of the heatmap; the step without a number must look lighter than the first */
+  --heat-ink-1: var(--ink); --heat-ink-2: var(--ink); --heat-ink-3: var(--ink); --heat-ink-4: var(--ink); --heat-ink-5: #ffffff;
+  --heat-0: color-mix(in srgb, var(--surface) 60%, var(--page));
+  --shell: var(--page); --raised-ink: var(--ink); --mark: var(--ink);
+  --line: color-mix(in srgb, var(--ink) 12%, transparent);
+  --shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--ink) 6%, transparent);
 }
-:root[data-theme="dark"] {
+[data-theme^="dark"] {
   color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --fill: #262626;
-  --raised: #3a3a3a;
-  --ink: #efefef;
-  --ink-2: #9c9c9c;
-  --grid: #303030;
-  --axis: #474747;
-  --line: rgba(255, 255, 255, 0.12);
-  --accent: #338ced;
-  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --danger-bg: #3a1717;
-  --danger-ink: #f3a5a5;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
-  --new: #d06ad8;
-  --old: #62728a;
-  --wait-1: #1757ac; --wait-2: #338ced; --wait-3: #9dc8f7;
-  --heat-1: #14253a; --heat-2: #0e3d7e; --heat-3: #1757ac; --heat-4: #2370cd; --heat-5: #84b9f3;
-  --heat-ink-1: #efefef; --heat-ink-2: #ffffff; --heat-ink-3: #ffffff; --heat-ink-4: #ffffff; --heat-ink-5: #191919;
+  --series-5: #e44f8d; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  --others: #949494;
+  --new: #d06ad8; --old: #788a9c;
+  --good: #4db860; --warning: #f0b13f; --critical: #ef6661; --danger-ink: #fcb3b0;
+  --wait-1: #4c84bc; --wait-2: #60aae6; --wait-3: #b0d8fb;
+  --heat-ink-1: var(--ink); --heat-ink-2: var(--ink); --heat-ink-3: #ffffff; --heat-ink-4: #ffffff; --heat-ink-5: #141b24;
+  --heat-0: var(--page);
+  --shell: var(--page); --raised-ink: var(--ink); --mark: var(--ink);
+  --line: color-mix(in srgb, var(--ink) 11%, transparent);
+  --shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
 }
+[data-theme="light-slate"] {
+  --page: #f5f7f9; --surface: #ffffff; --fill: #eaedf0; --raised: #ffffff;
+  --ink: #24282e; --ink-2: #5c626b; --grid: #e4e6ea; --axis: #babec3; --accent: #257de0; --danger-bg: #ffe8e6;
+  --heat-1: #e0efff; --heat-2: #c1dcfb; --heat-3: #97c3f5; --heat-4: #569ae4; --heat-5: #00529c;
+}
+/* The page is darker: the cards need no outline, and what is on them needs a lighter fill. */
+[data-theme="light-mist"] {
+  --page: #e1e6e9; --surface: #fcfdfd; --fill: #d4dadf; --raised: #ffffff;
+  --ink: #21272f; --ink-2: #535c67; --grid: #dae1e5; --axis: #adb6bb; --accent: #257de0; --danger-bg: #ffe6e4;
+  --heat-1: #deecfd; --heat-2: #bfdaf9; --heat-3: #95c1f3; --heat-4: #569ae4; --heat-5: #00529c;
+  --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 24px -16px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+[data-theme="light-mist"] :is(.card, .stat-row) { --fill: #e6eaed; }
+[data-theme="light-paper"] {
+  --page: #ebe7e1; --surface: #f7f4ef; --fill: #e1dcd2; --raised: #fffdf8;
+  --ink: #2e2924; --ink-2: #655e54; --grid: #e1dcd2; --axis: #b9b2a5; --accent: #1e78db; --danger-bg: #fbdedc;
+  --heat-1: #d5e4f5; --heat-2: #b7d2f1; --heat-3: #8eb9ea; --heat-4: #569ae4; --heat-5: #00529c;
+}
+[data-theme="dark-slate"] {
+  --page: #1c1e21; --surface: #282a2e; --fill: #33363a; --raised: #494d53;
+  --ink: #e4e6e9; --ink-2: #a5aab0; --grid: #393c40; --axis: #575b60; --accent: #559fef; --danger-bg: #4e2928;
+  --heat-1: #283b50; --heat-2: #294e76; --heat-3: #2a619b; --heat-4: #2b74bd; --heat-5: #8ebff6;
+}
+/* Header and agents on a darker band. */
+[data-theme="dark-deep"] {
+  --page: #182331; --surface: #232f40; --fill: #2d3b4f; --raised: #1f4f85; --shell: #111b2b; --mark: var(--accent);
+  --ink: #e2e9f0; --ink-2: #9cabbc; --grid: #334156; --axis: #50617c; --accent: #57b5f1; --danger-bg: #532e2d;
+  --heat-1: #1e425f; --heat-2: #1d547e; --heat-3: #176297; --heat-4: #1f77b5; --heat-5: #82c5fd;
+}
+/* The chosen option is lit: light, with dark text. */
+[data-theme="dark-lighthouse"] {
+  --page: #2d2925; --surface: #3a3631; --fill: #46413c; --raised: #ddd0b8; --raised-ink: #2d2925; --mark: var(--raised);
+  --ink: #efe9dc; --ink-2: #bcb5a9; --grid: #4d4843; --axis: #6e6861; --accent: #65aff4; --danger-bg: #5c3635;
+  --heat-1: #374a5d; --heat-2: #36597d; --heat-3: #35699d; --heat-4: #3578b8; --heat-5: #9ac9fa;
+  --shadow: none;
+}
+/* A menu can open over a card of the same color, and on dark its shadow is not seen: it needs a clearer edge. */
+[data-theme^="dark"] [popover] { border-color: var(--axis); }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-fill: var(--fill);
-  /* the chosen option, on top of fill: in the dark theme surface would be darker and look switched off */
+  /* the chosen option, on top of fill: in the dark themes surface would be darker and look switched off */
   --color-raised: var(--raised);
+  --color-raised-ink: var(--raised-ink);
+  /* the header, and the line under the open page */
+  --color-shell: var(--shell);
+  --color-mark: var(--mark);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
@@ -79,8 +102,10 @@
 }
 
 @layer base {
-  html { scrollbar-gutter: stable; } /* pages with and without a scrollbar start at the same point */
+  html { scrollbar-gutter: stable; scrollbar-color: var(--axis) transparent; } /* pages with and without a scrollbar start at the same point */
   body { @apply bg-page text-ink font-sans text-body antialiased; }
+  /* the band behind the agents: from the edge of the window to the end of their bar, 17rem wide in a page of 1520px at most */
+  [data-theme="dark-deep"] body:has(aside) { --end: calc(max(0px, 50% - 760px) + 17rem); background-image: linear-gradient(90deg, var(--shell) calc(var(--end) - 1px), var(--grid) 0 var(--end), transparent 0); }
   button, label, select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

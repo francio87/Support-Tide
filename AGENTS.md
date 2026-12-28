@@ -17,7 +17,7 @@ Startup and the Dev Container are in the [README](README.md), what the app does 
 - `frontend/src/`: Vue 3, TypeScript, Vite, Tailwind, ECharts. `api/types.ts` is the contract with the server, to be kept in line with `main.py` and `stats.py`.
 - `docker/`: everything for a server, with its own `.env`. The `.env` in the main folder is only for `run.sh`; the `Dockerfile` stays there because it needs the whole project.
 - `docs/images/`: made-up data only, never from a real account.
-- **The URL** holds the period, the open agent and, in Activity, who received the handovers: a copied link contains nothing else. The browser remembers the selection of agents, Selected/All, "Include unassigned" and the chart type; the other filters are lost on reload. Addresses are in English only, whatever the language of the page.
+- **The URL** holds the period, the open agent and, in Activity, who received the handovers: a copied link contains nothing else. The browser remembers the selection of agents, Selected/All, "Include unassigned", the chart type and the theme; the other filters are lost on reload. Addresses are in English only, whatever the language of the page.
 
 ## Commands
 In the Dev Container, with `dc` in front (see the README):
@@ -63,6 +63,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **User menu**: a new entry for administrators goes in its "Server" group; the top bar keeps what everyone needs. "Source code" is required by the license (AGPL, section 13) and must not be removed.
 - **"Updated at…" and "paused"** stay visible during an import too: that is when one wants to know if the updates go on. The import has its own place, at the top right.
 - **Icons** are there when they show at a glance what something is for, never as decoration: all from `AppIcon.vue`, and with `data-tip` or `title` if there is no text next to them. The mark of the app is the same drawing in `index.html`, `AppLogo.vue` and `docs/images/logo.svg`. It is blue: in this page green means that all is well.
+- **Themes**: three light and three dark, no more: another one must replace one of these. The picker is in the top bar because there the page behind is the preview; in the Account page it would not be seen. The colors are only in `style.css`, also for the small drawings of the picker, and the canvas of the charts reads them from there. A new theme = a palette there, its id in `THEMES` (`useTheme.ts`) and its name in every language. Its contrast is measured by a test; the colors of the data are shared by the three themes of a group, and are to be tried with a color blindness validator on all three.
 - **Every page must stay usable at the width of a phone** (390px). A table inside a card adapts to the width of the card (`@container`, as in `OperatorTable.vue`), not of the window, because the agents sidebar takes part of it.
 
 ## Languages
