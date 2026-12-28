@@ -60,38 +60,69 @@ What to do next, from importing the history to adding users: [First start](docs/
 ## 🔧 Developer guide
 The Dev Container already has everything. On your computer you only need the [Dev Container CLI](https://github.com/devcontainers/cli) and Podman (or Docker).
 
-**1. Shortcuts**, to add to `~/.bashrc` and use from the project folder:
+**1. The `dc` command**, to add to `~/.bashrc` and use from the project folder:
 ```bash
 # With Docker: remove "--docker-path podman" and write docker instead of podman
-alias dcup='devcontainer up --docker-path podman'
-alias dc='devcontainer exec --docker-path podman'
-dcstop() {  # first the server, which saves the import in progress (15 seconds at most), then the container
-  local c=$(podman ps -q --filter label=devcontainer.local_folder="$PWD")
-  [ -n "$c" ] || return 0
-  podman exec $c pkill -f uvicorn && podman exec $c timeout 15 pidwait -f '[u]vicorn'
-  podman stop $c
+dc_port() {  # the first port from $1 on that no program is using and no container has, not even a stopped one
+  local p=$1
+  # ss, and not a trial connection: on some computers it succeeds on every port, even with nothing there
+  while [ -n "$(ss -Htln "sport = :$p")" ] || podman ps -a --format '{{.Ports}}' | grep -q ":$p->"; do p=$((p + 1)); done
+  echo $p
 }
-dcdown() { podman rm -f $(podman ps -aq --filter label=devcontainer.local_folder="$PWD"); }
+dc_info() {  # the addresses, after dc up and when dc bash opens
+  local c=$(podman ps -q --filter "label=devcontainer.local_folder=$PWD")
+  [ -z "$c" ] || printf '%s\n' '' \
+    "  Dashboard     http://$(podman port $c 8000)" \
+    "  npm run dev   http://$(podman port $c 5173)   only while it is running" ''
+}
+dc() {
+  local mine="label=devcontainer.local_folder=$PWD" c
+  case "${1-}" in
+    up)  # the ports are chosen when the container is created, then they stay the same
+      DC_PORT=$(dc_port 8000) DC_UI_PORT=$(dc_port 5173) devcontainer up --docker-path podman && dc_info ;;
+    stop)  # first the server, which saves the import in progress (15 seconds at most), then the container
+      c=$(podman ps -q --filter "$mine")
+      [ -n "$c" ] || { echo "Nothing to stop: no Dev Container is running in $PWD"; return 0; }
+      podman exec $c pkill -f uvicorn && podman exec $c timeout 15 pidwait -f '[u]vicorn'
+      podman stop $c ;;
+    down)
+      dc stop
+      c=$(podman ps -aq --filter "$mine")
+      [ -z "$c" ] || podman rm $c ;;
+    '') printf '%s\n' \
+      'Usage: dc <command>, from the project folder' \
+      '' \
+      '  up         Start the dashboard. The first time, create the container too' \
+      '  stop       Stop the dashboard, keep the container' \
+      '  down       Stop the dashboard and delete the container. Your files stay' \
+      '  <other>    Run it inside the container, e.g. dc ./test.sh or dc bash' ;;
+    *)
+      [ "$*" != bash ] || dc_info
+      devcontainer exec --docker-path podman "$@" ;;
+  esac
+}
 ```
 
 | Command | What it does |
 |---|---|
-| `dcup` | creates or restarts the container and starts the dashboard on http://127.0.0.1:8000 |
-| `dcstop` | stops container and dashboard |
-| `dcstop && dcup` | restarts everything, e.g. after `git pull` or a change to `.env` |
-| `dcdown` | deletes the container, not the project files |
-| `dc bash` | opens a terminal in the container |
+| `dc` | shows the help |
+| `dc up` | starts the dashboard and shows its address, usually http://127.0.0.1:8000. The first time, it creates the container too |
+| `dc stop` | stops the dashboard, keeps the container |
+| `dc stop && dc up` | restarts everything, e.g. after `git pull` or a change to `.env` |
+| `dc down` | stops the dashboard and deletes the container. The project files stay |
+| `dc bash` | shows the addresses and opens a terminal in the container |
 | `dc tail -f data-dev/startup.log` | shows the server messages |
-| `dcstop && rm -r data-dev && dcup` | starts again from an empty installation: it deletes tickets, users, settings and logs |
+| `dc stop && rm -r data-dev && dc up` | starts again from an empty installation: it deletes tickets, users, settings and logs |
 
-**2. First start**: `dcup`, then `dc cat data-dev/startup.log` for the temporary password of `admin`. Domain and API key as above.
+**2. First start**: `dc up`, then `dc cat data-dev/startup.log` for the temporary password of `admin`. Domain and API key as above.
 - Everything the dashboard saves is in `data-dev/`, separate from the `data/` of `./run.sh` and never in git. A `DB_PATH` in `.env` does not count here.
-- If `dcup` stops with an error or the page does not open, the reason is on the screen or in `data-dev/startup.log`. Then `dcstop && dcup` tries again: whatever is missing is installed again.
+- If `dc up` stops with an error or the page does not open, the reason is on the screen or in `data-dev/startup.log`. Then `dc stop && dc up` tries again: whatever is missing is installed again.
+- To keep two branches on together, use two folders with different names, each with its own `dc up`: the second one takes the next free ports, such as 8001. Signing in to one signs you out of the other: open the second in a private window. Do not give both the same API key, or they use twice the quota.
 - With Podman, the warnings `SHELL is not supported for OCI image format` are normal: they come from the Dev Container CLI and change nothing.
 
 **3. Changing the interface** (`frontend/`), with the dashboard running:
 ```bash
-dc npm --prefix frontend run dev -- --host 0.0.0.0   # http://127.0.0.1:5173, updates at every save
+dc npm --prefix frontend run dev -- --host 0.0.0.0   # on the second address shown by dc up and dc bash, updates at every save
 ```
 
 **4. Changing the server** (`backend/`): first stop the program, while the container stays on, then start it in the terminal.
@@ -99,7 +130,7 @@ dc npm --prefix frontend run dev -- --host 0.0.0.0   # http://127.0.0.1:5173, up
 dc pkill -f uvicorn
 dc .venv/bin/python -m uvicorn --app-dir backend app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend
 ```
-It restarts by itself at every save and stops with Ctrl+C. To go back to the normal start: `dcstop && dcup`.
+It restarts by itself at every save and stops with Ctrl+C. To go back to the normal start: `dc stop && dc up`.
 
 **5. Before a pull request**
 ```bash
