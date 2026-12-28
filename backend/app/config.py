@@ -73,6 +73,9 @@ def get_settings(saved: Mapping[str, str] = {}) -> Settings:
     domain = domain.removeprefix("https://").removeprefix("http://").split(".freshdesk.com")[0].strip("/")
     timezone = _env("TIMEZONE", "Europe/Rome")
     ZoneInfo(timezone)  # a wrong time zone must stop the startup, not every request
+    ticket_base_url = _env("TICKET_BASE_URL").rstrip("/")
+    if ticket_base_url and not ticket_base_url.lower().startswith(("https://", "http://")):
+        ticket_base_url = f"https://{ticket_base_url}"  # or the browser would take the links for pages of the dashboard
     return Settings(
         domain=domain,
         api_key=_env("FRESHDESK_API_KEY"),
@@ -85,11 +88,10 @@ def get_settings(saved: Mapping[str, str] = {}) -> Settings:
         agent_search_terms=[t.strip() for t in _env("AGENT_SEARCH_TERMS").split(",") if t.strip()],
         log_level=_env("LOG_LEVEL", "INFO").upper(),
         max_requests_per_minute=max(1, int(_env("MAX_REQUESTS_PER_MINUTE", "120"))),
-        # share of the account's hourly quota left to the other integrations: at least 40%, or 10% outside working hours
-        quota_reserve_percent=min(90, max(40, int(_env("QUOTA_RESERVE_PERCENT", "40")))),
-        quota_reserve_off_hours=min(90, max(10, int(_env("QUOTA_RESERVE_OFF_HOURS", "10")))),
-        ticket_base_url=(_env("TICKET_BASE_URL").rstrip("/")
-                         or (f"https://{domain}.freshdesk.com" if domain else "")),
+        # share of the account's hourly quota left to the other integrations, even none. With 100% there would be nothing left for us
+        quota_reserve_percent=min(90, max(0, int(_env("QUOTA_RESERVE_PERCENT", "40")))),
+        quota_reserve_off_hours=min(90, max(0, int(_env("QUOTA_RESERVE_OFF_HOURS", "10")))),
+        ticket_base_url=ticket_base_url or (f"https://{domain}.freshdesk.com" if domain else ""),
         bot_agent_ids=[int(x) for x in _env("BOT_AGENT_IDS").split(",") if x.strip()],
         allowed_hosts=[h.strip() for h in _env("ALLOWED_HOSTS").split(",") if h.strip()],
         saved=sorted(saved),

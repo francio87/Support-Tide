@@ -38,6 +38,13 @@ def test_page_wins_over_env_and_env_over_default(client, settings, no_network):
     assert s["values"]["BOT_AGENT_IDS"] == [] and s["defaults"]["BOT_AGENT_IDS"] == [7]    # emptied: it still wins
     assert reloaded(settings) == main.settings and main.settings.db_path == settings.db_path
 
+    s = put(client, QUOTA_RESERVE_PERCENT=0, QUOTA_RESERVE_OFF_HOURS=0)     # 0 is a choice, not a missing value
+    assert (s["values"]["QUOTA_RESERVE_PERCENT"], s["values"]["QUOTA_RESERVE_OFF_HOURS"]) == (0, 0)
+    assert (s["defaults"]["QUOTA_RESERVE_PERCENT"], s["defaults"]["QUOTA_RESERVE_OFF_HOURS"]) == (40, 10)
+    assert reloaded(settings) == main.settings
+    put(client, QUOTA_RESERVE_PERCENT=None, QUOTA_RESERVE_OFF_HOURS=None)
+    assert (main.settings.quota_reserve_percent, main.settings.quota_reserve_off_hours) == (40, 10)
+
     s = put(client, SYNC_SECONDS=None, MAX_REQUESTS_PER_MINUTE=None)        # the entries not sent stay
     assert s["saved"] == ["BOT_AGENT_IDS"]
     assert s["values"]["SYNC_SECONDS"] == 90 and s["values"]["MAX_REQUESTS_PER_MINUTE"] == 120
@@ -151,10 +158,12 @@ def test_a_missing_domain_can_be_set_even_with_tickets(client, settings):
     ("FRESHDESK_DOMAIN", "evil.example/x"), ("FRESHDESK_DOMAIN", "evil.example"), ("FRESHDESK_DOMAIN", "a@b"), ("FRESHDESK_DOMAIN", ""),
     ("FRESHDESK_DOMAIN", "a.freshdesk.com.evil.example"),
     ("FRESHDESK_API_KEY", ""), ("FRESHDESK_API_KEY", "two words"),
-    ("TICKET_BASE_URL", "javascript:alert(1)"), ("TICKET_BASE_URL", "https://"), ("TIMEZONE", "Europe/Roma"), ("TIMEZONE", ""),
+    ("TICKET_BASE_URL", "javascript:alert(1)"), ("TICKET_BASE_URL", "https://"), ("TICKET_BASE_URL", "//helpdesk.example.com"),
+    ("TICKET_BASE_URL", "support@example.com"), ("TICKET_BASE_URL", "help desk.example.com"), ("TIMEZONE", "Europe/Roma"), ("TIMEZONE", ""),
     ("HOLIDAYS", "france"), ("HOLIDAYS", "06-29"), ("HOLIDAYS", ""), ("WORKDAYS", []), ("WORKDAYS", ["monday"]),
     ("WORK_HOURS", "7-7"), ("WORK_HOURS", "7-25"), ("WORK_HOURS", "7"), ("WORK_HOURS", ""),
-    ("SYNC_SECONDS", 5), ("QUOTA_RESERVE_PERCENT", 10), ("QUOTA_RESERVE_OFF_HOURS", 5), ("MAX_REQUESTS_PER_MINUTE", 0), ("LOG_LEVEL", "nope"), ("BOT_AGENT_IDS", ["x"]),
+    ("SYNC_SECONDS", 5), ("QUOTA_RESERVE_PERCENT", -1), ("QUOTA_RESERVE_PERCENT", 91), ("QUOTA_RESERVE_OFF_HOURS", -1), ("QUOTA_RESERVE_OFF_HOURS", 91),
+    ("MAX_REQUESTS_PER_MINUTE", 0), ("LOG_LEVEL", "nope"), ("BOT_AGENT_IDS", ["x"]),
     ("DB_PATH", "/tmp/other.db"), ("ALLOWED_HOSTS", "*")])
 def test_refused_values(client, name, value):
     before = main.settings
@@ -175,6 +184,20 @@ def test_new_hours_end_our_own_pause_but_not_that_of_freshdesk(client):
 def test_the_key_goes_only_to_freshdesk(client, domain):
     put(client, FRESHDESK_DOMAIN=domain)
     assert make_http_client(main.settings.domain, KEY).base_url.host == "mycompany.freshdesk.com"
+
+
+@pytest.mark.parametrize("written, address", [
+    ("helpdesk.example.com", "https://helpdesk.example.com"), ("helpdesk.example.com:8443/support/", "https://helpdesk.example.com:8443/support"),
+    ("https://helpdesk.example.com/", "https://helpdesk.example.com"), ("http://helpdesk.example.com", "http://helpdesk.example.com"),
+    ("https://[2001:db8::1]:8443", "https://[2001:db8::1]:8443"), ("", "https://mycompany.freshdesk.com")])
+def test_ticket_links_get_a_complete_address(client, monkeypatch, written, address):
+    put(client, FRESHDESK_DOMAIN="mycompany")
+    assert put(client, TICKET_BASE_URL=written)["values"]["TICKET_BASE_URL"] == address
+    assert main._ticket_url(5) == f"{address}/a/tickets/5"
+    monkeypatch.setenv("FRESHDESK_DOMAIN", "mycompany")
+    for in_env in (written, written.replace("http", "HTTP")):     # nothing checks the .env: capital letters work in a browser
+        monkeypatch.setenv("TICKET_BASE_URL", in_env)
+        assert config.get_settings().ticket_base_url.lower() == address
 
 
 @pytest.mark.parametrize("answer, error", [(401, "key_rejected"), (403, "key_not_allowed"), (404, "domain_not_found"), (freshdesk.PARTIAL, "key_sees_part"), (503, "freshdesk_unavailable"), (None, "freshdesk_unavailable")])
