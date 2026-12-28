@@ -709,7 +709,7 @@ export const en = {
       HOLIDAYS: { label: 'Public holidays', help: 'Public holidays are added to the Calendar automatically. Add local holidays and company closures by hand.' },
       WORKDAYS: { label: 'Working days', help: 'Select at least one day. Averages, typical days and waits are calculated only on these days, in the past too.' },
       WORK_HOURS: { label: 'Working hours',
-        help: 'Only used to calculate the API quota to keep free. Averages and waits are calculated on whole days. For a company that is always open, set 00:00 to 24:00. For a night shift, for example, 22:00 to 06:00.' },
+        help: 'Outside these hours the updates can use more of the API quota, and the nightly check is done. Averages and waits are calculated on whole days. For a company that is always open, set 00:00 to 24:00. For a night shift, for example, 22:00 to 06:00.' },
       LOG_LEVEL: { label: 'Log detail', help: 'Logs are in data/support-tide.log. DEBUG also shows every request.' },
     },
     keyIsSet: 'Set: type here to replace it',

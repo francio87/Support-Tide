@@ -1,4 +1,5 @@
 import dataclasses
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -425,3 +426,43 @@ def test_status_date_is_asked_once_for_open_tickets_and_again_when_reopened():
     db.upsert_tickets(conn, [_tk(1, day(3), stats=False, status=3)], SETTINGS.tz)
     db.upsert_tickets(conn, [_tk(1, day(4), stats=False, status=2)], SETTINGS.tz)
     assert [r["id"] for r in db.tickets_without_dates(conn)] == [1]
+
+
+def test_the_nightly_check_finds_what_the_updates_lost_and_corrects_the_past(monkeypatch):
+    at = "2026-12-{:02}T10:00:00Z".format
+    reply = lambda id, day, incoming=False: {"id": id, "user_id": 50 if incoming else 7, "incoming": incoming, "created_at": at(day), "private": False, "source": 0}
+    talks = {1: [reply(11, 14)], 2: [reply(21, 14), reply(22, 15, True), reply(23, 16)], 3: [reply(31, 15)], 4: [reply(41, 14), reply(42, 15), reply(43, 16)]}
+    listed = [_tk(id, c[-1]["created_at"], c[-1]["created_at"]) for id, c in talks.items()]
+    listed.sort(key=lambda t: t["updated_at"])
+    conn, calls = db.connect(":memory:"), []
+    db.upsert_tickets(conn, [listed[0], _tk(2, at(14), at(14)), listed[-1]], SETTINGS.tz)
+    for id, known in ((1, 1), (2, 1), (4, 2)):      # 2 is an old version, 3 is missing, 4 is up to date but without its last reply
+        db.replace_conversations(conn, id, talks[id][:known], SETTINGS.tz, talks[id][-1]["created_at"] if id == 4 else at(14))
+    for key, value in ("complete_since", "2026-12-10"), ("replies_since", at(10)), ("tickets_updated_since", at(17)), ("checked_at", at(17)):
+        db.set_state(conn, key, value)
+    assert _queue(conn) == []       # nobody would notice
+
+    def check(day, hour):
+        monkeypatch.setattr(sync, "_utcnow", lambda: datetime(2026, 12, day, hour, tzinfo=timezone.utc))
+        calls.clear()
+        routes = lambda r: (200, listed if r.url.path == "/api/v2/tickets" else talks[int(r.url.path.split("/")[4])])
+        sync.nightly_check(conn, _client(routes, calls), SETTINGS, lambda now: now.hour >= 19)
+        return [path.removeprefix("/api/v2") for _, path, _ in calls]
+
+    assert check(18, 12) == [] and check(17, 23) == []      # working hours, and less than a day after the last one
+    assert sorted(check(18, 20)) == ["/tickets", "/tickets/2/conversations", "/tickets/3/conversations", "/tickets/4/conversations"]
+    work = [tuple(r) for r in conn.execute("SELECT day - (SELECT MIN(day) FROM work), ticket_id, is_new, reopened FROM work ORDER BY 2, 1")]
+    assert work == [(0, 1, 1, None), (0, 2, 1, None), (2, 2, 0, 1), (1, 3, 1, None), (0, 4, 1, None), (1, 4, 0, 0), (2, 4, 0, 0)]
+    assert check(18, 21) == [] and check(19, 20) == ["/tickets"]        # once a night; now everything is the same
+    assert check(20, 12) == [] and check(21, 21) == ["/tickets"]
+    assert check(23, 12) == [] and check(23, 22) == ["/tickets"]
+
+
+def test_the_check_is_done_anyway_when_there_is_no_time_outside_working_hours(monkeypatch):
+    conn, calls, start = db.connect(":memory:"), [], datetime(2026, 12, 14, 9, tzinfo=timezone.utc)
+    for key, value in ("complete_since", "2026-12-10"), ("tickets_updated_since", "2026-12-14T08:00:00Z"):
+        db.set_state(conn, key, value)
+    for hours, asked in ((0, 0), (24, 0), (47, 0), (48, 1), (72, 1), (96, 2)):
+        monkeypatch.setattr(sync, "_utcnow", lambda: start + timedelta(hours=hours))
+        sync.nightly_check(conn, _client(lambda r: (200, []), calls), SETTINGS, lambda now: False)
+        assert len(calls) == asked, hours

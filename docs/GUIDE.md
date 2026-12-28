@@ -509,7 +509,7 @@ As soon as you change something, a bar at the bottom says how many changes there
 | **Maximum number of requests**<br>`MAX_REQUESTS_PER_MINUTE` | per minute: leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
 | **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 40 to 90 |
 | **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 10 to 90 |
-| **Working hours**<br>`WORK_HOURS` | when the other integrations are in use: only for the two parts to keep free. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
+| **Working hours**<br>`WORK_HOURS` | when the other integrations are in use. For the two parts to keep free, and for the [nightly check](#the-nightly-check), which is done outside these hours. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
 | **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, **Custom** = to [mark by hand](#-calendar-exceptions), or **None**, if you never close for one. They apply to past years too | Italy. In `.env`: `italy`, `us`, `england`, `custom` or `none` |
@@ -604,6 +604,16 @@ Without an import, the data starts from midnight of the first day. An import add
 
 An import can take a long time and uses the API quota. In the evening, at night and on non-working days it can go faster, because it may use more of it.
 
+### The nightly check
+
+Once a day, outside the **Working hours** of the Settings, the dashboard compares the tickets of the last two weeks with Freshdesk. The updates should never lose anything: this is a second look.
+
+- It finds the tickets that are missing, those saved in an older version, and those without the last message of the agent or of the customer.
+- It reads only those again, and **corrects their numbers for the past days too**. The others are not read again.
+- It needs 2 requests for every 100 tickets, plus one for every ticket to read again.
+- The result is in the [log](#-logs): "Nightly check: 640 tickets of the last 14 days compared, 0 read again, 0 missing replies found". A ticket merged into another one can be read again every night: its replies are in the other one, so none is found.
+- If the right moment does not come for two days, for example because the computer is off at night, the check is done anyway.
+
 ## 🔋 API quota
 
 Freshdesk allows a certain number of requests per hour, **shared with all your other integrations**. The ring in the top bar shows how many are left; move the mouse over it for the details.
@@ -615,7 +625,7 @@ Freshdesk allows a certain number of requests per hour, **shared with all your o
 | 🔴 red | **paused**: the part to keep free has been reached. It resumes by itself in the next hour |
 | 🔴 red | **limit reached**: Freshdesk refused a request, of the updates or of an import, because the whole account made too many. It resumes by itself at the time shown |
 
-- What uses it: at least one request per update (one for every 100 changed tickets), one for every ticket whose replies must be read, and a few every half hour to check the open tickets. In an import, the ticket list costs twice as much.
+- What uses it: at least one request per update (one for every 100 changed tickets), one for every ticket whose replies must be read, a few every half hour to check the open tickets, and a few once a day for the [nightly check](#the-nightly-check). In an import, the ticket list costs twice as much.
 - The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import.
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
 - Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.

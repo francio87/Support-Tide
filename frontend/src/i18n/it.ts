@@ -749,7 +749,7 @@ export const it: Messages = {
       HOLIDAYS: { label: 'Festività', help: 'Le festività nazionali sono inserite in automatico nel Calendario. Patrono e chiusure aziendali vanno aggiunti a mano.' },
       WORKDAYS: { label: 'Giorni lavorativi', help: 'Seleziona almeno un giorno. Medie, giornate tipiche e attese vengono calcolate solo su questi giorni, anche per il passato.' },
       WORK_HOURS: { label: 'Orario di lavoro',
-        help: "Viene usato solo per calcolare la quota API da lasciare libera. Medie e attese vengono calcolate su giorni interi. Per un'azienda sempre aperta, imposta dalle 00:00 alle 24:00. Per un turno di notte, per esempio, dalle 22:00 alle 06:00." },
+        help: "Fuori da questo orario gli aggiornamenti possono usare più quota API, e viene fatto il controllo notturno. Medie e attese vengono calcolate su giorni interi. Per un'azienda sempre aperta, imposta dalle 00:00 alle 24:00. Per un turno di notte, per esempio, dalle 22:00 alle 06:00." },
       LOG_LEVEL: { label: 'Dettaglio dei log', help: 'I log sono in data/support-tide.log. DEBUG mostra anche ogni richiesta.' },
     },
     keyIsSet: 'Impostata: scrivi qui per sostituirla',

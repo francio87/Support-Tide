@@ -424,6 +424,27 @@ def mark_unreadable(conn: sqlite3.Connection, ticket_id: int, ticket_updated_at:
             conn.execute("UPDATE tickets SET status = NULL WHERE id = ?", (ticket_id,))
 
 
+def read_again_if_different(conn: Connection, tickets: list[dict]) -> list[int]:
+    """Marks as to be read, and returns, the tickets that differ from what Freshdesk says now: missing, older, or without the last
+    message of one of the two sides. A later message of ours is fine: after a forward Freshdesk does not update its dates."""
+    saved = {r["id"]: r for r in _rows(conn, f"""
+        SELECT id, updated_at, read_for, COALESCE((SELECT MAX(at) FROM messages WHERE ticket_id = t.id AND kind = {REPLY}), 0) AS agent,
+               COALESCE((SELECT MAX(at) FROM messages WHERE ticket_id = t.id AND kind = {CUSTOMER}), 0) AS customer
+        FROM tickets t WHERE id IN (SELECT value FROM json_each(?))""", (json.dumps([t["id"] for t in tickets]),))}
+
+    def differs(t: dict) -> bool:
+        ours, stats = saved.get(t["id"]), t.get("stats") or {}
+        if ours is None or (ours["updated_at"] or 0) < (_seconds(t["updated_at"]) or 0):
+            return True
+        return ours["read_for"] is not None and any(   # not read = in the queue, or with no reply that is needed
+            (_seconds(stats.get(name)) or 0) > ours[side] + 5       # the two dates can be some seconds apart
+            for name, side in (("agent_responded_at", "agent"), ("requester_responded_at", "customer")))
+
+    found = [t["id"] for t in tickets if differs(t)]
+    conn.executemany("UPDATE tickets SET read_for = NULL WHERE id = ?", [(id,) for id in found])
+    return found
+
+
 def tickets_without_dates(conn: sqlite3.Connection, since: float = 0) -> list[sqlite3.Row]:
     """Open ones without the date they were opened, and those handled with only the bot's reply at an unknown time.
     `late`: closed over a day after the opening, which says nothing (see _left_open_at): no need to ask.
