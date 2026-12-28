@@ -2,6 +2,10 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
+## 0.5.2, not released yet
+
+- **The address for ticket links also works without `https://`**: `helpdesk.mycompany.com` is enough, and the dashboard adds `https://`. An address with `https://` or `http://` stays as it is. Before, the page refused the name alone. In `.env` it was accepted, but every link to a ticket was broken, and no other setting could be saved on the page.
+
 ## 0.5.1
 
 ### Breaking changes

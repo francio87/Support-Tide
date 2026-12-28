@@ -1,6 +1,7 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
    Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left. It changes one
-   without saving, and fails if a way of leaving does not ask first.
+   without saving, and fails if a way of leaving does not ask first. It saves an address for the ticket links, and fails if
+   the links do not open it.
    At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
@@ -147,6 +148,20 @@ try {
   console.log(`ok      ${Object.keys(WAYS).length} ways of leaving the settings`)
   await click('form .btn:not(.btn-primary):not([aria-label])')
   await until(`!document.querySelector('form .btn-primary')`, 'The change was not discarded')
+
+  // the browser skips a pattern it cannot read, so a wrong address must really be refused. A name alone is enough:
+  // the page then shows the complete address, and the links open it
+  const ADDRESS = `document.querySelector('#TICKET_BASE_URL')`
+  for (const [text, valid] of [['javascript:alert(1)', false], ['helpdesk.example.com', true]]) {
+    await run(`${ADDRESS}.select()`)
+    await send('Input.insertText', { text })
+    if (await run(`${ADDRESS}.checkValidity()`) !== valid) throw new Error(`Settings: as an address for ticket links ${text} is ${valid ? 'refused' : 'accepted'}`)
+  }
+  await click('form .btn-primary')
+  await until(`${ADDRESS}.value === 'https://helpdesk.example.com' && !document.querySelector('form .btn-primary')`, 'The complete address was not saved')
+  await run(`location.hash = '/waiting'`)
+  await until(`document.querySelector('main a[href^="https://helpdesk.example.com/a/tickets/"]')`, 'The links to the tickets do not open the address saved')
+  console.log('ok      address for ticket links')
 
   // every theme of the picker must be applied at once, with colors of its own, and the chart must not be blank
   await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)
