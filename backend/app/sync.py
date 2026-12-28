@@ -152,7 +152,7 @@ def _advance_updated_since(conn: sqlite3.Connection, updated_at: str) -> None:
             db.set_state(conn, "tickets_updated_since", updated_at)
 
 
-def _download(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings, since: datetime,
+def _download(conn: db.Connection, client: FreshdeskClient, settings: Settings, since: datetime,
               stats: bool, progress: Progress | None, done: int = 0, until: datetime | None = None,
               on_saved: Callable[[str], None] | None = None) -> int:
     """Downloads and saves in batches the tickets updated since `since` (up to `until`)."""
@@ -187,7 +187,7 @@ def _download(conn: sqlite3.Connection, client: FreshdeskClient, settings: Setti
     return total
 
 
-def _import_since(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings,
+def _import_since(conn: db.Connection, client: FreshdeskClient, settings: Settings,
                   since: datetime, progress: Progress | None) -> int:
     """Backfill: downloads only what is missing since `since`, resuming an interrupted import."""
     _extend_replies_since(conn, since)
@@ -211,7 +211,7 @@ def _import_since(conn: sqlite3.Connection, client: FreshdeskClient, settings: S
     return n
 
 
-def sync_tickets(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings,
+def sync_tickets(conn: db.Connection, client: FreshdeskClient, settings: Settings,
                  since: datetime | None = None, progress: Progress | None = None) -> int:
     """Downloads and saves the tickets updated since `since` (or since the last sync)."""
     if since is not None:
@@ -233,7 +233,7 @@ def sync_tickets(conn: sqlite3.Connection, client: FreshdeskClient, settings: Se
     return _download(conn, client, settings, since, stats, progress)
 
 
-def sync_open(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings,
+def sync_open(conn: db.Connection, client: FreshdeskClient, settings: Settings,
               force: bool = False) -> None:
     """Aligns the open tickets with Freshdesk, every 30 minutes and read-only: loads those not updated recently
     and removes the deleted and spam ones, which the list used by sync_tickets does not report."""
@@ -270,7 +270,7 @@ def sync_open(conn: sqlite3.Connection, client: FreshdeskClient, settings: Setti
     log.info("Open tickets checked: %d results from the search", len(results))
 
 
-def sync_status_dates(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings, since: float = 0,
+def sync_status_dates(conn: db.Connection, client: FreshdeskClient, settings: Settings, since: float = 0,
                       leave: Callable[[], bool] = lambda: False) -> None:
     """Asks for the dates the list does not give: since when a ticket has been open (for the customer's wait) and when it
     was handled with only the bot's reply (for the agent's work)."""
@@ -289,7 +289,7 @@ def sync_status_dates(conn: sqlite3.Connection, client: FreshdeskClient, setting
         db.mark_dates_missing(conn, ticket_id)
 
 
-def sync_conversations(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings,
+def sync_conversations(conn: db.Connection, client: FreshdeskClient, settings: Settings,
                        limit: int = CONV_PER_CYCLE, progress: Callable[[str | None], None] | None = None,
                        oldest_first: bool = False, since: float = 0, leave: Callable[[], bool] = lambda: False) -> int:
     """Reads the conversations of updated (or never read) tickets. Returns how many tickets were processed.
@@ -437,7 +437,7 @@ def run_sync(settings: Settings, since: datetime | None = None, force_agents: bo
                 def conv_step(updated_at: str | None) -> None:
                     nonlocal conv_done
                     conv_done += 1
-                    progress("conversations", conv_done, conv_total, updated_at)
+                    progress("conversations", conv_done, conv_total, updated_at)  # pyright: ignore[reportOptionalCall]: used only with `progress`
 
                 step = conv_step if progress else None
                 if progress:

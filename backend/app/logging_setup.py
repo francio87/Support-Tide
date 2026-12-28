@@ -16,7 +16,7 @@ FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 def _failed_request(record: logging.LogRecord) -> bool:
     """uvicorn access line, args = (client, method, path, HTTP version, status): errors only."""
-    return record.args[4] >= 400  # pyright: ignore[reportOperatorIssue]
+    return record.args[4] >= 400  # pyright: ignore[reportOperatorIssue, reportArgumentType, reportOptionalSubscript]
 
 
 def apply_logging(settings: Settings) -> None:

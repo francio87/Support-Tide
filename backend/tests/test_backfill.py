@@ -29,7 +29,7 @@ def run(tmp_path, monkeypatch):
                             lambda *a: FreshdeskClient(*a, transport=httpx.MockTransport(handler)))
         return backfill.main(), db.connect(settings.db_path)
 
-    go.db_path = settings.db_path
+    go.db_path = settings.db_path  # pyright: ignore[reportFunctionMemberAccess]
     yield go
     for s, h in old.items():
         signal.signal(s, h)
@@ -155,7 +155,7 @@ def test_failed_write_is_not_saved_halfway(run):
             return httpx.Response(200, json=[{"id": None, "incoming": True, "created_at": "2026-12-08T09:00:00Z"}])
         return _api()(request)
     code, conn = run(handler)
-    assert code == 1 and "IntegrityError" in db.get_state(conn, "last_error")
+    assert code == 1 and "IntegrityError" in (db.get_state(conn, "last_error") or "")
     assert db.conversations_count(conn) == 3
 
 
@@ -282,7 +282,7 @@ def test_stop_during_the_list_saves_what_was_downloaded():
     client = FreshdeskClient("x", "k", transport=httpx.MockTransport(handler))
     with pytest.raises(StopRequested):
         sync.sync_tickets(conn, client, SETTINGS, datetime(2026, 12, 1, tzinfo=timezone.utc))
-    assert db.ticket_count(conn) == 1 and "2026-12-05" in db.get_state(conn, "backfill_progress")
+    assert db.ticket_count(conn) == 1 and "2026-12-05" in (db.get_state(conn, "backfill_progress") or "")
 
 
 def test_changes_count_only_real_differences():

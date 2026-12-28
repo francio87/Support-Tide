@@ -140,7 +140,7 @@ def stop(wait: float = 0) -> bool:
     """Asks the import to save and exit. False if there is none started by this server."""
     global _stopping
     with _guard:
-        if not _own():
+        if _child is None or not _own():
             return False
         if not _stopping:       # a second signal would make it exit without saving
             _stopping = True

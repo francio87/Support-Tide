@@ -76,7 +76,8 @@ def test_users_can_read_but_only_admins_can_write(client):
         assert r.status_code == 200 and r.headers["cache-control"] == "no-store", path
     for saved, shown in ("ConnectError: 10.0.0.5", ""), ("PermissionError: Freshdesk 401: invalid", "Freshdesk 401"), (None, None):
         with main._conn() as conn:
-            db.set_state(conn, "last_error", saved), db.set_state(conn, "agents_error", saved)
+            db.set_state(conn, "last_error", saved)
+            db.set_state(conn, "agents_error", saved)
         read, full = reader.get("/api/status").json(), client.get("/api/status").json()
         assert (read["last_error"], read["agents_error"], full["last_error"], full["agents_error"]) == (shown, None, saved, saved)
     for language in ("en", "it"):
@@ -232,7 +233,8 @@ def enter(who, code=None, password=GOOD):
 
 def test_second_factor_is_optional_and_each_code_works_once(mario, phone, settings):
     pc, other = browser(), browser()
-    login(pc), login(other)
+    login(pc)
+    login(other)
     assert pc.post("/api/me/totp", json={"password": "wrong"}).status_code == 403
     phone.key = base64.b32decode(pc.post("/api/me/totp", json={"password": GOOD}).json()["secret"])
     assert pc.put("/api/me/totp", json={"code": phone.code(5)}).status_code == 422
@@ -265,7 +267,8 @@ def test_wrong_codes_are_limited_but_only_after_the_right_password(mario, phone,
     clock = [1000.0]
     monkeypatch.setattr(auth.time, "monotonic", lambda: clock[0])
     pc, before = browser(), browser()
-    login(pc), login(before)
+    login(pc)
+    login(before)
     codes = activate(pc, phone)
     for _ in range(30):
         enter(browser("198.51.100.4"), "000000", password="wrong")      # does not get to the code: uses up no attempt
