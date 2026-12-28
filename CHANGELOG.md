@@ -3,7 +3,7 @@
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
 ## 0.5.1, not released yet
-- **An API key is saved only if it can do what the dashboard needs**: read the list of tickets, their replies and the search. Before, it was enough that Freshdesk recognized it: with a key that could not read the replies, these were missing from the numbers without any warning. A key entered without the domain is no longer saved either, because it cannot be tried. **Check** tries the same things.
+- **An API key is saved only if it can do what the dashboard needs**: read the list of tickets, their replies and the search. Before, it was enough that Freshdesk recognized it: with a key that could not read the replies, these were missing from the numbers without any warning. A key entered without the domain is no longer saved either, because it cannot be tried. **Check** tries the same things. A key with an accented letter or an invisible character, or a domain that is too long, now gets a clear message instead of a technical one.
 - **Italian texts**: tickets are always "assegnati" to an agent, no longer "in carico" in some places, and always "inclusi" in a number, no longer "compresi". The same thing now has the same name everywhere.
 - **Guide and README** follow the latest version: "update" instead of "sync" also for the bots, and working days and public holidays among the Settings. The README also links how to update and how to make a backup.
 - **AGENTS.md is about 40% shorter**, for those who change the code. Removed: what the comments in the code or the guide already explain. The rules, the choices already made and the known limits stay.

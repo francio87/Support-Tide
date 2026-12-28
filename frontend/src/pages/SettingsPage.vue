@@ -12,12 +12,14 @@ import { locale } from '@/i18n/language'
 
 const { cards, fields } = t.settings
 interface Field { name: SettingName; input?: Record<string, unknown> }
+/* The patterns are those of the server (ConnectionIn in main.py). Freshdesk does not document the format of its keys, and their length varies:
+   only what can never be right is refused here, the rest is tried with Freshdesk. */
 const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
   { id: 'freshdesk', fields: [
-    { name: 'FRESHDESK_DOMAIN', input: { required: true, pattern: '(https?://)?[A-Za-z0-9\\-]+(\\.freshdesk\\.com/?)?',
+    { name: 'FRESHDESK_DOMAIN', input: { required: true, pattern: '(https?://)?[A-Za-z0-9\\-]{1,63}(\\.freshdesk\\.com/?)?',
       title: fields.FRESHDESK_DOMAIN.title, placeholder: fields.FRESHDESK_DOMAIN.placeholder } },
     { name: 'FRESHDESK_API_KEY',
-      input: { type: 'password', autocomplete: 'new-password', pattern: '\\s*\\S+\\s*', maxlength: 200, title: fields.FRESHDESK_API_KEY.title } },
+      input: { type: 'password', autocomplete: 'new-password', pattern: '\\s*[!-~]+\\s*', maxlength: 200, title: fields.FRESHDESK_API_KEY.title } },
     { name: 'TICKET_BASE_URL', input: { pattern: 'https?://[^\\s\\/?#]+(/[^\\s?#]*)?', maxlength: 200, title: fields.TICKET_BASE_URL.title } },
   ] },
   { id: 'agents', fields: [

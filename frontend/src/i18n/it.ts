@@ -721,7 +721,7 @@ export const it: Messages = {
       FRESHDESK_DOMAIN: { label: 'Dominio', help: 'Per https://miaazienda.freshdesk.com inserisci miaazienda.',
         title: 'Il nome che precede .freshdesk.com', placeholder: 'miaazienda' },
       FRESHDESK_API_KEY: { label: 'API key', help: 'Si trova in Freshdesk: Profilo > Chiave API. Viene usata solo in lettura, salvata cifrata e mai mostrata.',
-        title: 'La chiave, senza spazi' },
+        title: 'La chiave, senza spazi né lettere accentate' },
       TICKET_BASE_URL: { label: 'Indirizzo dei link ai ticket',
         help: "Da compilare solo se l'assistenza ha un dominio proprio, es. https://helpdesk.miaazienda.it. Se è vuoto, viene usato quello di Freshdesk.",
         title: 'Un indirizzo che inizia con https://' },
