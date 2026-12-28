@@ -91,7 +91,7 @@ def test_the_previous_key_is_lost_only_after_the_new_one_is_saved(client, settin
         with monkeypatch.context() as m:
             m.setattr(where, name, fail)
             with pytest.raises(RuntimeError):
-                main.api_settings_save(main.SettingsIn(FRESHDESK_API_KEY=KEY))
+                main.api_settings_save(main.SettingsIn.model_validate({"FRESHDESK_API_KEY": KEY}))
         assert reloaded(settings).api_key == now
     assert saved_token() != old and secret.decrypt(settings.db_path, old) is None       # the current secret does not open the old copies
     assert [p.name for p in settings.db_path.parent.glob("*.key*")] == ["t.db.key"]

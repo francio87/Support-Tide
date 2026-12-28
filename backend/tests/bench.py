@@ -228,7 +228,7 @@ def open_page(server: Server, user: int, page: list[list[str]], seen: list) -> N
                 if isinstance(e, TimeoutError):
                     break
         seconds = time.perf_counter() - began
-        seen.append((path.split("?")[0], status, seconds, len(body)))
+        seen.append((path.split("?")[0], status, seconds, len(body)))  # pyright: ignore[reportPossiblyUnboundVariable]: the loop always sets them
     with ThreadPoolExecutor(6) as pool:
         for wave in page:
             list(pool.map(one, wave))
@@ -385,7 +385,7 @@ if __name__ == "__main__":
     parser.add_argument("--sync", action="store_true")
     o = parser.parse_args()
     if o.command == "data":
-        make_data(*o.args, o.scale)
+        make_data(*o.args, scale=o.scale)
     elif o.command == "answers":
         answers(*o.args)
     elif o.command == "serve":
