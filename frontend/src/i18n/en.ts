@@ -681,7 +681,7 @@ export const en = {
       FRESHDESK_DOMAIN: { label: 'Domain', help: 'For https://mycompany.freshdesk.com enter mycompany.',
         title: 'The name before .freshdesk.com', placeholder: 'mycompany' },
       FRESHDESK_API_KEY: { label: 'API key', help: 'You can find it in Freshdesk: Profile Settings > API key. It is only used to read data, stored encrypted and never shown.',
-        title: 'The key, without spaces' },
+        title: 'The key, without spaces or accented letters' },
       TICKET_BASE_URL: { label: 'Address for ticket links',
         help: 'Only needed if the helpdesk has its own domain, e.g. https://helpdesk.mycompany.com. If empty, the Freshdesk one is used.',
         title: 'An address starting with https://' },

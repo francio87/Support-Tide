@@ -477,7 +477,7 @@ In **Settings**, enter:
 
 Press **Check**, the icon next to the key: it tries domain and key with Freshdesk. Green, they work, and the agents it finds are listed below, so you can already tick the [bots](#-bots). Red, they do not, and the reason is under the field. It saves nothing. With a key already saved, leave the field empty: it says whether that one still works, and reads the agents again.
 
-Then press **Save**: the agents appear in every page and the first update starts right away. A domain or key that Freshdesk does not accept is not saved.
+Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search. Otherwise nothing is saved, and the reason is next to the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
 
 - 🔒 **It only reads.** Any request to Freshdesk other than a read is blocked before it leaves.
 - 👑 **Whose key?** Best that of a Freshdesk administrator: only they can read the full list of agents. With another key the names are searched by the email domain of the key's owner; if some are still shown as "Agent 123", add **Terms to search for agents** in Settings.
@@ -490,7 +490,7 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | Setting | What it does | Default and limits |
 |---|---|---|
 | **Domain**<br>`FRESHDESK_DOMAIN` | which Freshdesk to read. Locked after the first ticket | the full address works too |
-| **API key**<br>`FRESHDESK_API_KEY` | used only to read. The page says only whether there is one. **Check** tries it without saving, and a new one is saved only if Freshdesk accepts it | up to 200 characters |
+| **API key**<br>`FRESHDESK_API_KEY` | used only to read. The page says only whether there is one. **Check** tries it without saving, and a new one is saved only if it can read the tickets and their replies | up to 200 characters |
 | **Address for ticket links**<br>`TICKET_BASE_URL` | only if your helpdesk has its own domain, e.g. `https://helpdesk.mycompany.com` | empty = the Freshdesk one |
 | **Accounts that reply automatically**<br>`BOT_AGENT_IDS` | the [bots](#-bots) to exclude, ticked by name. **Refresh agents** reads the list again, e.g. for a new colleague: by itself it happens every hour | none. The names appear after **Check** or the first update |
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
@@ -777,6 +777,8 @@ In the compose file write `image: support-tide` in place of `image: ghcr.io/fran
 |---|---|
 | "Freshdesk not configured" | enter domain and API key in Settings |
 | "Freshdesk rejects the API key" | check key and domain in Settings. A key just entered was not saved |
+| "Freshdesk does not let this API key read tickets and replies…" | the key is right, but its owner has too few permissions in Freshdesk: use the key of an administrator. A key just entered was not saved |
+| "Enter the Freshdesk domain too…" | the key can only be tried together with the domain. Nothing was saved |
 | "There is no Freshdesk with this domain" | write only the name before `.freshdesk.com`. Nothing was saved |
 | "Freshdesk does not answer as expected…" while saving domain or key | nothing was saved: try again shortly. If it goes on, check that the server can reach the internet |
 | "No agent found with the search…" | the key is not of an administrator and the search found nobody: add search terms in Settings |

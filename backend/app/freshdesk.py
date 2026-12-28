@@ -341,13 +341,23 @@ def make_http_client(domain: str, api_key: str, transport: httpx.BaseTransport |
 
 
 def check_key(domain: str, api_key: str) -> int | None:
-    """HTTP status of one request with this key: 200 = accepted, None = no answer. It does not go through `limiter`, which may be
+    """Tries what every update needs: the list of tickets, the replies and the search. Not the list of agents, which has a fallback.
+    HTTP status of the first one refused: 200 = all accepted, None = no answer. It does not go through `limiter`, which may be
     paused because of the previous key, nor does it try again: someone is waiting."""
     with make_http_client(domain, api_key) as http:
         try:
-            return http.get("/agents/me").status_code
+            resp = http.get("/tickets", params={"per_page": 1})
+            if resp.status_code != 200:
+                return resp.status_code
+            for ticket in resp.json():      # none in a new account: there are no replies to try
+                resp = http.get(f"/tickets/{int(ticket['id'])}/conversations", params={"per_page": 1})
+                if resp.status_code != 200:
+                    return resp.status_code
+            return http.get("/search/tickets", params={"query": '"status:2"'}).status_code
         except httpx.TransportError:
             return None
+        except (ValueError, TypeError, KeyError):   # not a list of tickets, e.g. a maintenance page
+            return 502
 
 
 def _next_link(resp: httpx.Response) -> bool:

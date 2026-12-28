@@ -895,6 +895,8 @@ def api_settings_save(body: SettingsIn):
     given = {name: changes[name] for name in ("FRESHDESK_DOMAIN", "FRESHDESK_API_KEY") if changes.get(name)}
     if given:   # tried before saving, and before the locks: Freshdesk may take seconds to answer
         new = _with_connection(given)
+        if not new.domain:
+            raise ApiError(400, "domain_missing", "Enter the Freshdesk domain too: without it the API key cannot be checked")
         if new.configured and (status := check_key(new.domain, new.api_key)) != 200:
             raise _freshdesk_error(status)
     with _saving, _conn() as conn:
@@ -934,6 +936,8 @@ def _freshdesk_error(status: int | None) -> ApiError:
     """Why Freshdesk refused, by HTTP status; None = no answer."""
     if status == 401:
         return ApiError(400, "key_rejected", "Freshdesk rejects the API key")   # not 401: for the page it means session expired
+    if status == 403:
+        return ApiError(400, "key_not_allowed", "Freshdesk does not let this API key read tickets and replies: use the key of an administrator")
     if status == 404:
         return ApiError(400, "domain_not_found", "There is no Freshdesk with this domain")
     return ApiError(502, "freshdesk_unavailable", f"Freshdesk does not answer as expected ({status or 'no connection'}): try again shortly",
