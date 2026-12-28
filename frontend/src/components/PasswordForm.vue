@@ -33,7 +33,7 @@ const submit = () => run(async () => {
       <FormRow name="password-repeat" :label="t.auth.passwordForm.repeat">
         <input id="password-repeat" v-model="repeated" type="password" class="field w-full" autocomplete="new-password" required maxlength="128" /></FormRow>
     </div>
-    <div class="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+    <div class="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
       <p v-if="error" class="mr-auto rounded-control bg-danger-bg px-3 py-2 text-danger-ink" role="alert">{{ error }}</p>
       <p v-if="done" class="mr-auto" role="status">{{ t.auth.passwordForm.done }}</p>
       <button class="btn btn-primary @max-sm:w-full" :disabled="busy">{{ t.auth.passwordForm.submit }}</button>

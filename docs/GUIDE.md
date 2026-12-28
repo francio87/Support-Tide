@@ -498,6 +498,8 @@ In the top-right menu, only for administrators. On a wide screen the column on t
 
 As soon as you change something, a bar at the bottom says how many changes there are to save: **Save** applies them immediately, without a restart, and **Discard changes** goes back. If you leave the page before saving, sign out, change the language or reload, it asks you to confirm. An import already running finishes with the previous settings.
 
+Next to every name there is an **ⓘ**: it explains the entry better and says its name in the `.env` file. **Quota to keep free** has its own part, with a drawing of a working day: it changes with the numbers, and shows how much of the quota the dashboard can use hour by hour. At the end of the page is what cannot be changed there: the domain and the time zone once tickets have been downloaded, and the entries that are only in `.env`.
+
 | Setting | What it does | Default and limits |
 |---|---|---|
 | **Domain**<br>`FRESHDESK_DOMAIN` | which Freshdesk to read. Locked after the first ticket | the full address works too |
@@ -507,9 +509,9 @@ As soon as you change something, a bar at the bottom says how many changes there
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
 | **Time between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news, in seconds | 60. From 30 to 3600 |
 | **Maximum number of requests**<br>`MAX_REQUESTS_PER_MINUTE` | per minute: leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
-| **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 0 to 90 |
-| **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 0 to 90 |
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use. For the two parts to keep free, and for the [nightly check](#the-nightly-check), which is done outside these hours. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
+| **During working hours**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) to keep free: the dashboard does not touch it, updates and imports alike | 40%. From 0 to 90 |
+| **Outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the same, outside the **Working hours** and on non-working days | 10%. From 0 to 90 |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | all of them, by area and city, with the difference from Greenwich as of today. On a new installation the page suggests that of your browser. Without a choice, Rome. In `.env`: the technical name, such as `America/New_York` or `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
 | **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, **Custom** = to [mark by hand](#-calendar-exceptions), or **None**, if you never close for one. They apply to past years too | Italy. In `.env`: `italy`, `us`, `england`, `custom` or `none` |
@@ -517,7 +519,7 @@ As soon as you change something, a bar at the bottom says how many changes there
 
 ### Page or `.env`?
 
-What you save on the page wins, then the `.env` file, then the default. The page never modifies `.env`. Under every entry saved on the page, **Restore** goes back to the value in `.env` or to the default.
+What you save on the page wins, then the `.env` file, then the default. The page never modifies `.env`. Next to every entry saved on the page, **Restore** goes back to the value in `.env` or to the default, and shows which one it is.
 
 > [!NOTE]
 > If you change an entry in `.env` and nothing happens, it has probably been saved on the page: restore it there. Changes to `.env` need a restart: on a server `docker compose up -d`, because `docker compose restart` does not read the file again.

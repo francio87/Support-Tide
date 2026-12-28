@@ -60,6 +60,7 @@ it('every theme has its colors, readable on its own surfaces', async () => {
     check('danger-ink', 'danger-bg', 4.5)
     for (const step of [1, 2, 3, 4, 5]) check(`heat-ink-${step}`, `heat-${step}`, 4.5)
     for (const part of ['accent', 'new', 'old', 'wait-1', 'wait-2', 'wait-3']) check(part, 'surface', 3)
+    for (const on of ['page', 'surface']) check('edge', on, 3) // around the fields
   }
   expect(low).toEqual([])
 })

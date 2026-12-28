@@ -29,6 +29,7 @@ const find = (e: Event) => (e.target instanceof Element ? e.target.closest('[dat
 const onEnter = (e: Event) => {
   const el = find(e)
   if (el === target && (!el || el.getAttribute('data-tip') === tip.text)) return // the text can change under the mouse
+  if (!el && e instanceof MouseEvent && !e.clientX && !e.clientY) return // after a tap Chrome says the mouse is in the corner: the text would close at once
   if (el) void show(el)
   else hide()
 }

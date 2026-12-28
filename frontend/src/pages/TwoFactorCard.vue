@@ -70,14 +70,14 @@ function saved() {
     <form v-else-if="step === 'scan' && key" class="@container" @submit.prevent="confirmCode">
       <div>
         <FormRow name="totp-key" group :label="t.auth.twoFactor.scan">
-          <template #under><p class="mt-0.5 max-w-2xl text-caption text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
+          <template #under><p class="mt-2 max-w-2xl text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
             {{ t.auth.twoFactor.onPhone }} <a class="link" :href="key.uri">{{ t.auth.twoFactor.openApp }}</a>.</p></template>
           <img :src="qr!" :alt="t.auth.twoFactor.qr" class="size-48 rounded-control bg-white" />
         </FormRow>
         <FormRow name="totp-code" :label="t.auth.twoFactor.typeCode">
           <input id="totp-code" v-model="code" class="field w-full" autocomplete="one-time-code" inputmode="numeric" required maxlength="7" v-focus /></FormRow>
       </div>
-      <div class="mt-4 flex justify-end gap-3 border-t border-line pt-4">
+      <div class="mt-5 flex justify-end gap-3 border-t border-line pt-4">
         <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
         <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.turnOn }}</button>
       </div>
@@ -90,7 +90,7 @@ function saved() {
         <FormRow name="totp-code" :label="t.auth.twoFactor.anyCode">
           <input id="totp-code" v-model="code" class="field w-full" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="40" /></FormRow>
       </div>
-      <div class="mt-4 flex justify-end gap-3 border-t border-line pt-4">
+      <div class="mt-5 flex justify-end gap-3 border-t border-line pt-4">
         <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
         <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.turnOff }}</button>
       </div>
@@ -98,7 +98,7 @@ function saved() {
 
     <div v-else-if="me?.totp" class="@container">
       <FormRow name="totp" group :label="t.auth.twoFactor.on" :help="t.auth.twoFactor.codesLeft(me.recovery_codes)">
-        <div class="flex justify-end"><button type="button" class="btn" @click="go('disable')">{{ t.auth.twoFactor.turnOff }}</button></div>
+        <button type="button" class="btn" @click="go('disable')">{{ t.auth.twoFactor.turnOff }}</button>
       </FormRow>
     </div>
 
