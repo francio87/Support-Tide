@@ -38,6 +38,13 @@ def test_page_wins_over_env_and_env_over_default(client, settings, no_network):
     assert s["values"]["BOT_AGENT_IDS"] == [] and s["defaults"]["BOT_AGENT_IDS"] == [7]    # emptied: it still wins
     assert reloaded(settings) == main.settings and main.settings.db_path == settings.db_path
 
+    s = put(client, QUOTA_RESERVE_PERCENT=0, QUOTA_RESERVE_OFF_HOURS=0)     # 0 is a choice, not a missing value
+    assert (s["values"]["QUOTA_RESERVE_PERCENT"], s["values"]["QUOTA_RESERVE_OFF_HOURS"]) == (0, 0)
+    assert (s["defaults"]["QUOTA_RESERVE_PERCENT"], s["defaults"]["QUOTA_RESERVE_OFF_HOURS"]) == (40, 10)
+    assert reloaded(settings) == main.settings
+    put(client, QUOTA_RESERVE_PERCENT=None, QUOTA_RESERVE_OFF_HOURS=None)
+    assert (main.settings.quota_reserve_percent, main.settings.quota_reserve_off_hours) == (40, 10)
+
     s = put(client, SYNC_SECONDS=None, MAX_REQUESTS_PER_MINUTE=None)        # the entries not sent stay
     assert s["saved"] == ["BOT_AGENT_IDS"]
     assert s["values"]["SYNC_SECONDS"] == 90 and s["values"]["MAX_REQUESTS_PER_MINUTE"] == 120
@@ -155,7 +162,8 @@ def test_a_missing_domain_can_be_set_even_with_tickets(client, settings):
     ("TICKET_BASE_URL", "support@example.com"), ("TICKET_BASE_URL", "help desk.example.com"), ("TIMEZONE", "Europe/Roma"), ("TIMEZONE", ""),
     ("HOLIDAYS", "france"), ("HOLIDAYS", "06-29"), ("HOLIDAYS", ""), ("WORKDAYS", []), ("WORKDAYS", ["monday"]),
     ("WORK_HOURS", "7-7"), ("WORK_HOURS", "7-25"), ("WORK_HOURS", "7"), ("WORK_HOURS", ""),
-    ("SYNC_SECONDS", 5), ("QUOTA_RESERVE_PERCENT", 10), ("QUOTA_RESERVE_OFF_HOURS", 5), ("MAX_REQUESTS_PER_MINUTE", 0), ("LOG_LEVEL", "nope"), ("BOT_AGENT_IDS", ["x"]),
+    ("SYNC_SECONDS", 5), ("QUOTA_RESERVE_PERCENT", -1), ("QUOTA_RESERVE_PERCENT", 91), ("QUOTA_RESERVE_OFF_HOURS", -1), ("QUOTA_RESERVE_OFF_HOURS", 91),
+    ("MAX_REQUESTS_PER_MINUTE", 0), ("LOG_LEVEL", "nope"), ("BOT_AGENT_IDS", ["x"]),
     ("DB_PATH", "/tmp/other.db"), ("ALLOWED_HOSTS", "*")])
 def test_refused_values(client, name, value):
     before = main.settings

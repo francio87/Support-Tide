@@ -266,7 +266,7 @@ The page shows a whole year, with the working days of each month. Move the mouse
 | **To be checked** | the messages of that ticket have not been read yet: it may already have a reply |
 | **estimated**, in the handovers | worked out from the replies, because changes of assignee were not recorded yet at that time |
 | **API quota · slowed down** (orange) | the requests left for this hour are running low: updates arrive less often |
-| **API quota · paused until 11:00** (red) | the dashboard has stopped asking, to leave room for your other Freshdesk integrations. It resumes by itself |
+| **API quota · paused until 11:00** (red) | only the [part to keep free](#-api-quota) is left, so the dashboard has stopped asking. It resumes by itself |
 | **Freshdesk changed the API quota…** (administrators, for 3 days) | Freshdesk now allows a different number of requests, or counts them by the minute instead of by the hour. The dashboard adapts by itself: check that the [parts to keep free](#-api-quota) are still right |
 | **API quota · limit reached, until 10:21** (red) | Freshdesk is refusing requests: the account has used all those it can make, often because of other integrations. It resumes by itself |
 | **There are 320 open tickets, but the Freshdesk search returns 300 at most…** | the list of waiting customers may be incomplete or out of date |
@@ -320,7 +320,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 To try it on your own computer, follow the [quick start in the README](../README.md#-quick-start). For a team, see [Installing on a server](#-installing-on-a-server). Then:
 
 1. **Sign in as `admin`** with the temporary password shown in the server console (or the one in `ADMIN_PASSWORD`, if you set it), and choose your own. Until you do, every restart generates a new one: if you lose it, just restart (on a server: `docker compose restart app`).
-2. In **Settings**, in the top-right menu, **check the time zone** before anything else. The page suggests the one of your browser; without a choice it is `Europe/Rome`. It decides which day each message belongs to, and **it can no longer be changed once tickets have been downloaded**.
+2. In **Settings**, in the top-right menu, **check the time zone** before anything else. The page suggests the one of your browser: if you need another one, choose it from the list. Without a choice it is that of Rome. It decides which day each message belongs to, and **it can no longer be changed once tickets have been downloaded**.
 3. **[Connect Freshdesk](#-connecting-freshdesk)**, on the same page. The first update starts as soon as you save.
 4. **[Exclude the bots](#-bots)**, if an account replies automatically.
 5. **[Import the history](#-importing-history)**: without it, the data starts from the day of the first update.
@@ -507,10 +507,10 @@ As soon as you change something, a bar at the bottom says how many changes there
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
 | **Time between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news, in seconds | 60. From 30 to 3600 |
 | **Maximum number of requests**<br>`MAX_REQUESTS_PER_MINUTE` | per minute: leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
-| **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 40 to 90 |
-| **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 10 to 90 |
+| **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 0 to 90 |
+| **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 0 to 90 |
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use. For the two parts to keep free, and for the [nightly check](#the-nightly-check), which is done outside these hours. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
-| **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
+| **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | all of them, by area and city, with the difference from Greenwich as of today. On a new installation the page suggests that of your browser. Without a choice, Rome. In `.env`: the technical name, such as `America/New_York` or `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
 | **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, **Custom** = to [mark by hand](#-calendar-exceptions), or **None**, if you never close for one. They apply to past years too | Italy. In `.env`: `italy`, `us`, `england`, `custom` or `none` |
 | **Log detail**<br>`LOG_LEVEL` | `DEBUG`, `INFO` or `WARNING`. `DEBUG` also shows every request | `INFO` |
@@ -627,7 +627,7 @@ Freshdesk allows a certain number of requests per hour, **shared with all your o
 | 🔴 red | **limit reached**: Freshdesk refused a request, of the updates or of an import, because the whole account made too many. It resumes by itself at the time shown |
 
 - What uses it: at least one request per update (one for every 100 changed tickets), one for every ticket whose replies must be read, a few every half hour to check the open tickets, and a few once a day for the [nightly check](#the-nightly-check). In an import, the ticket list costs twice as much.
-- The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import.
+- The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import. It is 40% if not changed. With a low value your other integrations may find no requests left. With 0 the updates stop only when the quota is finished.
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
 - Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
 - If Freshdesk changes the limit, for example from hours to minutes, the dashboard reads it from the answers and adapts; administrators see a notice. The same goes for the lower limits some requests can have.

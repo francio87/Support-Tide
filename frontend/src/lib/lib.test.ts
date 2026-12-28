@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { WaitingTicket } from '@/api/types'
+import { MESSAGES } from '@/i18n'
 import { dayOf, fmtTime, timezone } from './format'
 import { selectedGroups } from './groups'
 import { esc, tooltipHtml } from './html'
 import { assignSlots } from './slots'
 import { countByDue, filterWaiting, waitingByAgent, type WaitingFilters } from './waiting'
+import { zoneName, ZONES, zonesByArea } from './zones'
 
 describe('agent colors', () => {
   it('whoever stays selected keeps their color, the freed slot goes to the new one', () => {
@@ -66,4 +68,34 @@ it('day and time of an instant follow the time zone of the dashboard, not of the
   timezone.value = 'America/New_York'
   expect([dayOf(at), fmtTime(at)]).toEqual(['2026-12-24', '18:30'])
   timezone.value = 'Europe/Rome'
+})
+
+describe('list of time zones', () => {
+  it('names people know, with the offset of today', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') })
+    try {
+      expect(zoneName('America/New_York')).toBe('New York, Eastern Time (GMT-5)')
+      expect(zoneName('America/Argentina/Buenos_Aires')).toBe('Buenos Aires, Argentina Standard Time (GMT-3)')
+      expect(zoneName('US/Eastern')).toBe('US/Eastern, Eastern Time (GMT-5)')
+      expect(zoneName('Etc/GMT+3')).toBe('Etc/GMT+3 (GMT-3)') // the sign is the opposite: "GMT+3" alone would be wrong
+      expect(zoneName('UTC')).toMatch(/^UTC \(GMT(\+0)?\)$/)
+      vi.setSystemTime(new Date('2026-07-24T12:00:00Z'))
+      expect(zoneName('America/New_York')).toBe('New York, Eastern Time (GMT-4)')
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(MESSAGES.it.settings.zone('New York', 'Ora orientale USA')).toBe('New York, ora orientale USA')
+  })
+  it('holds every zone once, each in its area, and always the one in use', () => {
+    const list = zonesByArea('Europe/Rome')
+    expect(list.flatMap((a) => a.zones.map((z) => z.id)).sort()).toEqual([...new Set(ZONES)].sort()) // a browser may list UTC too
+    expect(list.find((a) => a.zones.some((z) => z.id === 'America/New_York'))!.label).toBe('America')
+    expect(list.at(-1)!.label).toBe('Other')
+    expect(list.at(-1)!.zones.map((z) => z.id)).toContain('UTC')
+    // the browser lists only one of its two ids: the one in use takes its place
+    for (const id of ['America/Buenos_Aires', 'America/Argentina/Buenos_Aires']) {
+      const same = zonesByArea(id).flatMap((a) => a.zones).filter((z) => z.name.startsWith('Buenos Aires'))
+      expect(same.map((z) => z.id)).toEqual([id])
+    }
+  })
 })

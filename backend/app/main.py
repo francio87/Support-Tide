@@ -845,8 +845,8 @@ class SettingsIn(ConnectionIn):
     SYNC_SECONDS: int | None = Field(None, ge=30, le=3600)
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING"] | None = None
     MAX_REQUESTS_PER_MINUTE: int | None = Field(None, ge=1, le=1000)
-    QUOTA_RESERVE_PERCENT: int | None = Field(None, ge=40, le=90)
-    QUOTA_RESERVE_OFF_HOURS: int | None = Field(None, ge=10, le=90)
+    QUOTA_RESERVE_PERCENT: int | None = Field(None, ge=0, le=90)
+    QUOTA_RESERVE_OFF_HOURS: int | None = Field(None, ge=0, le=90)
     # without https:// a ":" can only be before a port, or "javascript:..." would be accepted, and an "@" means an email address
     TICKET_BASE_URL: str | None = Field(None, max_length=200, pattern=r"^((https?://[^\s/?#]+|[^\s/?#:@]+(:[0-9]+)?)(/[^\s?#]*)?)?$")
     BOT_AGENT_IDS: list[Id] | None = Field(None, max_length=200)
@@ -891,7 +891,7 @@ def api_settings_save(body: SettingsIn):
     global settings
     changes = body.model_dump(exclude_unset=True)
     if changes.get("TIMEZONE") is not None and changes["TIMEZONE"] not in available_timezones():
-        raise ApiError(422, "invalid_timezone", "Unknown time zone: write it like Europe/Rome")
+        raise ApiError(422, "invalid_timezone", "The server does not know this time zone: choose another one from the list")
     given = {name: changes[name] for name in ("FRESHDESK_DOMAIN", "FRESHDESK_API_KEY") if changes.get(name)}
     if given:   # tried before saving, and before the locks: Freshdesk may take seconds to answer
         new = _with_connection(given)
@@ -963,7 +963,7 @@ def api_agents_refresh(body: ConnectionIn):
             agents = [{"id": id, "name": name} for id, name in db.agent_names(conn).items()]
             return {"agents": agents, "error": db.get_state(conn, "agents_error")}
     except QuotaPaused:
-        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused, so as not to use up the API quota: try again later")
+        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused because of the API quota: try again later")
     except FreshdeskError as e:
         raise _freshdesk_error(e.status)
     except httpx.TransportError:

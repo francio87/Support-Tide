@@ -1,5 +1,6 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
    Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left. It changes one
+   without saving, and fails if a way of leaving does not ask first. It saves a 0, and fails if the page takes it for an empty field.
    without saving, and fails if a way of leaving does not ask first. It saves an address for the ticket links, and fails if
    the links do not open it.
    At the end it chooses every theme, and fails if one does not change the page.
@@ -18,7 +19,7 @@ const PAGES = [
   ['/waiting', 'Who has waiting customers', 0],
   [`/agent/9001?${PERIOD}`, 'Agent Name 9001', 1],
   ['/calendar', 'January', 0],
-  ['/settings', 'FRESHDESK_API_KEY', 0],
+  ['/settings', 'Rome, Central European Time (GMT+', 0], // the time zone by name, locked because there are tickets
   ['/users', '(you)', 0],
   ['/account', 'New password', 0],
 ]
@@ -148,6 +149,17 @@ try {
   console.log(`ok      ${Object.keys(WAYS).length} ways of leaving the settings`)
   await click('form .btn:not(.btn-primary):not([aria-label])')
   await until(`!document.querySelector('form .btn-primary')`, 'The change was not discarded')
+
+  // 0 is a value like the others: it is saved, and the field still cannot be left empty
+  const ZERO = `document.querySelector('#QUOTA_RESERVE_PERCENT')`
+  await run(`${ZERO}.select()`)
+  await send('Input.insertText', { text: '0' })
+  await until(`document.querySelector('form .btn-primary')`, 'There is no button to save')
+  await click('form .btn-primary')
+  await until(`!document.querySelector('form .btn-primary')`, 'The settings did not save 0')
+  const zero = await run(`[${ZERO}.value, ${ZERO}.required].join()`)
+  if (zero !== '0,true') throw new Error(`A quota to keep free of 0, value and required: ${zero}`)
+  console.log('ok      0 as the quota to keep free')
 
   // the browser skips a pattern it cannot read, so a wrong address must really be refused. A name alone is enough:
   // the page then shows the complete address, and the links open it
