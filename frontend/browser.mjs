@@ -1,5 +1,6 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
-   Then it chooses every theme, and fails if one does not change the page.
+   Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left.
+   At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
    CHROME is the command that starts the browser, if it is not google-chrome. */
@@ -15,12 +16,14 @@ const PAGES = [
   ['/waiting', 'Agent Name 9001', 0],
   [`/agent/9001?${PERIOD}`, 'Agent Name 9001', 1],
   ['/calendar', 'December', 0],
-  ['/settings', 'FRESHDESK_DOMAIN', 0],
+  ['/settings', 'FRESHDESK_API_KEY', 0],
   ['/users', 'admin', 0],
   ['/account', 'New password', 0],
 ]
 /** How many charts are drawn: those whose canvas has more than one color. */
 const DRAWN = `[...document.querySelectorAll('main canvas')].filter((c) => c.width && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 1).length`
+/** Labels of a field that does not exist: a click on them does nothing, and a screen reader does not read them. */
+const LOOSE = `[...document.querySelectorAll('main label[for]')].filter((l) => !l.control).map((l) => l.innerText)`
 const url = process.argv[2]
 const password = process.env.ADMIN_PASSWORD
 const profile = mkdtempSync(join(tmpdir(), 'browser-'))
@@ -94,6 +97,8 @@ try {
       await run(`location.hash = ${JSON.stringify(path)}`)
       await until(`document.querySelector('main').innerText.includes(${JSON.stringify(text)})`, `"${text}" is missing`)
       await until(`${DRAWN} >= ${charts}`, 'A chart is blank')
+      const loose = await run(LOOSE)
+      if (loose.length) problems.push(`Labels without their field: ${loose.join(', ')}`)
       if (problems.length) throw new Error(problems.join('\n'))
       console.log(`ok      ${path}  charts: ${await run(DRAWN)}`)
     } catch (e) {
@@ -102,6 +107,22 @@ try {
     }
     problems = []
   }
+
+  // in a tall window, where the last parts cannot reach the top: scrolling alone would mark another one
+  await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1400, deviceScaleFactor: 1, mobile: false })
+  await run(`location.hash = '/settings'`)
+  await until(`document.querySelector('#settings-app')`, 'The settings are missing')
+  const PARTS = `[...document.querySelectorAll('aside li button')]`
+  const parts = await run(`${PARTS}.length`)
+  for (let i = parts - 1; i >= 0; i--) {
+    await run(`${PARTS}[${i}].click()`)
+    await run(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`) // the page has moved
+    const marked = await run(`${PARTS}.map((b, i) => (b.ariaCurrent ? i : -1)).filter((i) => i >= 0).join()`)
+    if (marked !== String(i)) throw new Error(`Settings: part ${i} was clicked, marked: ${marked || 'none'}`)
+  }
+  if (parts < 2) throw new Error(`Settings: ${parts} parts in the column`)
+  console.log(`ok      ${parts} parts of the settings`)
+  await send('Emulation.clearDeviceMetricsOverride')
 
   // every theme of the picker must be applied at once, with colors of its own and the chart drawn again
   await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)

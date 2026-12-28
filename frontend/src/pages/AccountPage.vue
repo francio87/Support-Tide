@@ -9,7 +9,7 @@ import TwoFactorCard from './TwoFactorCard.vue'
 
 <template>
   <PageHeader :title="t.pages.account" :sub="t.account.sub(me?.name, isAdmin ? t.roles.admin : t.roles.viewer)" />
-  <div class="grid max-w-4xl grid-cols-2 items-start gap-6 max-[899px]:grid-cols-1">
+  <div class="flex flex-col gap-6">
     <BaseCard :title="t.auth.password">
       <PasswordForm />
     </BaseCard>

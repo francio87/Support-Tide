@@ -7,6 +7,7 @@ import { useAgents, useStatus } from '@/api/queries'
 import AppIcon from '@/components/AppIcon.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import BackfillDialog from '@/components/BackfillDialog.vue'
+import ManageNav from '@/components/ManageNav.vue'
 import OperatorSidebar from '@/components/OperatorSidebar.vue'
 import QuotaRing from '@/components/QuotaRing.vue'
 import ScopeToggle from '@/components/ScopeToggle.vue'
@@ -94,8 +95,9 @@ const drawer = useTemplateRef('drawer')
 const main = useTemplateRef('main')
 const route = useRoute()
 watch(() => route.path, () => drawer.value?.close())
-/** Where choosing agents would change nothing. */
-const usesOperators = computed(() => !['/calendar', '/settings', '/account', '/users'].includes(route.path))
+/** About the account and the server: here choosing agents would change nothing, and the column on the left goes from one to the other. */
+const manages = computed(() => ['/settings', '/account', '/users'].includes(route.path))
+const usesOperators = computed(() => !manages.value && route.path !== '/calendar')
 /** Last page open before the Calendar, with its period: clicking the icon again goes back to it. */
 const lastPage = ref('/')
 const onCalendar = computed(() => route.path === '/calendar')
@@ -148,8 +150,9 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
   </header>
 
   <div class="mx-auto flex max-w-[1520px] items-start">
-    <aside v-if="wide && usesOperators" :aria-label="t.shell.agents" class="sticky top-16 max-h-[calc(100dvh-4rem)] w-68 shrink-0 overflow-y-auto py-7 pr-3 pl-6 [scrollbar-width:thin]">
-      <OperatorSidebar :agents />
+    <aside v-if="wide && (usesOperators || manages)" :aria-label="manages ? t.shell.manage : t.shell.agents" class="sticky top-16 max-h-[calc(100dvh-4rem)] w-68 shrink-0 overflow-y-auto py-7 pr-3 pl-6 [scrollbar-width:thin]">
+      <ManageNav v-if="manages" />
+      <OperatorSidebar v-else :agents />
     </aside>
     <dialog v-else-if="usesOperators" ref="drawer" :aria-label="t.shell.agents" class="m-0 h-dvh max-h-none w-[min(20rem,88vw)] bg-page p-5 text-ink shadow-xl" @click.self="drawer?.close()">
       <button type="button" class="btn mb-4 w-full" @click="drawer?.close()">{{ t.shell.showResults }}</button>
