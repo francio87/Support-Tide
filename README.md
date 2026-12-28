@@ -69,13 +69,17 @@ dc_port() {  # the first port from $1 on that no program is using and no contain
   while [ -n "$(ss -Htln "sport = :$p")" ] || podman ps -a --format '{{.Ports}}' | grep -q ":$p->"; do p=$((p + 1)); done
   echo $p
 }
+dc_info() {  # the addresses, after dc up and when dc bash opens
+  local c=$(podman ps -q --filter "label=devcontainer.local_folder=$PWD")
+  [ -z "$c" ] || printf '%s\n' '' \
+    "  Dashboard     http://$(podman port $c 8000)" \
+    "  npm run dev   http://$(podman port $c 5173)   only while it is running" ''
+}
 dc() {
   local mine="label=devcontainer.local_folder=$PWD" c
   case "${1-}" in
     up)  # the ports are chosen when the container is created, then they stay the same
-      DC_PORT=$(dc_port 8000) DC_UI_PORT=$(dc_port 5173) devcontainer up --docker-path podman || return
-      c=$(podman ps -q --filter "$mine")
-      echo "Dashboard: http://$(podman port $c 8000)   npm run dev: http://$(podman port $c 5173)" ;;
+      DC_PORT=$(dc_port 8000) DC_UI_PORT=$(dc_port 5173) devcontainer up --docker-path podman && dc_info ;;
     stop)  # first the server, which saves the import in progress (15 seconds at most), then the container
       c=$(podman ps -q --filter "$mine")
       [ -n "$c" ] || { echo "Nothing to stop: no Dev Container is running in $PWD"; return 0; }
@@ -92,7 +96,9 @@ dc() {
       '  stop       Stop the dashboard, keep the container' \
       '  down       Stop the dashboard and delete the container. Your files stay' \
       '  <other>    Run it inside the container, e.g. dc ./test.sh or dc bash' ;;
-    *) devcontainer exec --docker-path podman "$@" ;;
+    *)
+      [ "$*" != bash ] || dc_info
+      devcontainer exec --docker-path podman "$@" ;;
   esac
 }
 ```
@@ -104,7 +110,7 @@ dc() {
 | `dc stop` | stops the dashboard, keeps the container |
 | `dc stop && dc up` | restarts everything, e.g. after `git pull` or a change to `.env` |
 | `dc down` | stops the dashboard and deletes the container. The project files stay |
-| `dc bash` | opens a terminal in the container |
+| `dc bash` | shows the addresses and opens a terminal in the container |
 | `dc tail -f data-dev/startup.log` | shows the server messages |
 | `dc stop && rm -r data-dev && dc up` | starts again from an empty installation: it deletes tickets, users, settings and logs |
 
@@ -116,7 +122,7 @@ dc() {
 
 **3. Changing the interface** (`frontend/`), with the dashboard running:
 ```bash
-dc npm --prefix frontend run dev -- --host 0.0.0.0   # on the second address shown by dc up, updates at every save
+dc npm --prefix frontend run dev -- --host 0.0.0.0   # on the second address shown by dc up and dc bash, updates at every save
 ```
 
 **4. Changing the server** (`backend/`): first stop the program, while the container stays on, then start it in the terminal.
