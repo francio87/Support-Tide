@@ -2,6 +2,10 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
+## 0.5.2, not released yet
+
+- **While the history is being imported, Close and Stop no longer look the same**: Close has the color of the main buttons, and each one has its icon. Close only closes the window, and the import goes on. Stop interrupts it. Before, it was easy to press the wrong one and stop an import without wanting to.
+
 ## 0.5.1
 
 ### Breaking changes

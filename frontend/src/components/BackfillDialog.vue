@@ -6,6 +6,7 @@ import { useStartBackfill, useStatus, useStopBackfill } from '@/api/queries'
 import { backfillDialog, backfillFraction, backfillText } from '@/composables/useBackfill'
 import { t } from '@/i18n'
 import { fmtDate, fmtTime, isoDay, parseDay } from '@/lib/format'
+import AppIcon from './AppIcon.vue'
 
 const client = useQueryClient()
 const { data: status } = useStatus((s) => (!s?.backfill?.running ? 30_000 : backfillDialog.value === null ? 5000 : 2000))
@@ -95,8 +96,9 @@ const error = computed(() => (start.error.value ?? stop.error.value)?.message)
 
     <p v-if="error" class="mt-3 text-caption text-danger-ink" role="alert">{{ error }}</p>
     <div class="mt-6 flex justify-end gap-2">
-      <button type="button" class="btn" @click="dialog?.close()">{{ t.backfill.close }}</button>
-      <button v-if="running" type="button" class="btn" :disabled="stopping || !job?.own" @click="stop.mutate()">{{ t.backfill.stop }}</button>
+      <!-- while it runs the main button is Close: whoever presses without reading must not stop the import -->
+      <button type="button" class="btn" :class="{ 'btn-primary': running }" @click="dialog?.close()"><AppIcon v-if="running" name="close" />{{ t.backfill.close }}</button>
+      <button v-if="running" type="button" class="btn" :disabled="stopping || !job?.own" @click="stop.mutate()"><AppIcon name="stop" />{{ t.backfill.stop }}</button>
       <button v-else-if="!completed && !nothingLeft" form="backfill-form" class="btn btn-primary" :disabled="start.isPending.value">{{ unfinished === from ? t.backfill.resume : t.backfill.start }}</button>
     </div>
   </dialog>
