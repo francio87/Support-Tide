@@ -31,14 +31,16 @@ export interface Agent { id: number; name: string; email: string | null; active:
 export interface Group { id: number; name: string; ids: number[] }
 
 export interface ApiQuota {
-  total: number; remaining: number; reserve: number; reserve_percent: number
+  total: number; remaining: number; reserve_percent: number
+  reserve: number   // outside working hours it goes down little by little to `stop`: until then the updates only slow down
+  stop: number      // requests left when the updates stop
   paused_until: string | null; slow_interval: number | null; window_end: string | null
   refused?: boolean // paused because Freshdesk refused a request (429), not to keep the reserve
   observed_at: string | null; stale?: boolean
   window_seconds?: number | null // 3600, or 60 with a limit per minute
   changed?: { total: number; window_seconds: number; at: string } // the previous limit, and since when it no longer applies
   /** the import has its own: it stops before the updates */
-  import: { paused_until: string | null; refused?: boolean; slow_interval: number | null } | null
+  import: { paused_until: string | null; refused?: boolean; slow_interval: number | null; sync_part?: number } | null
 }
 
 /** History import, running or the last one · POST /api/backfill {from} · DELETE /api/backfill */

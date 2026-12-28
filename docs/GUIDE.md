@@ -75,10 +75,10 @@ Good to know:
 
 | Where | What it is |
 |---|---|
-| Under the name, on the left | how fresh the data is: "Updated at 10:31". The dot is green when all is well, orange with "paused" when the updates are stopped because of the [API quota](#-api-quota), red when something is wrong, gray while waiting |
+| Under the name, on the left | how fresh the data is: "Updated at 10:31". The dot is green when all is well, yellow with "paused" when the updates are stopped because of the [API quota](#-api-quota), red when something is wrong, gray while waiting |
 | **Activity**, **Waiting customers** | the two main pages |
 | "120 tickets to read" | shown only when there are some, on wide screens: tickets whose replies still have to be read from Freshdesk |
-| Ring with **API quota** | how many requests to Freshdesk are left in this hour: see [Notices](#-notices-you-may-see) |
+| Ring with **API quota** | how many requests to Freshdesk are left in this hour. The notch is where the updates stop: see [API quota](#-api-quota) |
 | 📆 icon | opens the [Calendar](#-calendar); another click goes back to the previous page |
 | Theme icon | switches between light and dark; the arrow next to it opens the [themes](#-language-and-theme) |
 | Person icon | the **top-right menu**: My account, Language, Sign out and, for administrators, the "Server" options. At the bottom, the version and the link to the source code |
@@ -265,7 +265,7 @@ The page shows a whole year, with the working days of each month. Move the mouse
 | **⚠** next to a day, week or month in the charts | it starts before the verified data |
 | **To be checked** | the messages of that ticket have not been read yet: it may already have a reply |
 | **estimated**, in the handovers | worked out from the replies, because changes of assignee were not recorded yet at that time |
-| **API quota · slowed down** (orange) | the requests left for this hour are running low: updates arrive less often |
+| **API quota · slowed down** (yellow) | the requests left for this hour are running low: updates arrive less often |
 | **API quota · paused until 11:00** (red) | only the [part to keep free](#-api-quota) is left, so the dashboard has stopped asking. It resumes by itself |
 | **Freshdesk changed the API quota…** (administrators, for 3 days) | Freshdesk now allows a different number of requests, or counts them by the minute instead of by the hour. The dashboard adapts by itself: check that the [parts to keep free](#-api-quota) are still right |
 | **API quota · limit reached, until 10:21** (red) | Freshdesk is refusing requests: the account has used all those it can make, often because of other integrations. It resumes by itself |
@@ -622,19 +622,19 @@ Once a day, outside the **Working hours** of the Settings, the dashboard compare
 
 ## 🔋 API quota
 
-Freshdesk allows a certain number of requests per hour, **shared with all your other integrations**. The ring in the top bar shows how many are left; move the mouse over it for the details.
+Freshdesk allows a certain number of requests per hour, **shared with all your other integrations**. The ring in the top bar shows how many are left; move the mouse over it for the details. **The notch on the ring is where the updates stop**: at 40% in working hours, at 10% outside them, if you have not changed the two values.
 
 | Color | Status |
 |---|---|
 | 🔵 blue | normal |
-| 🟠 orange | **slowed down**: less than a quarter of the usable part is left, and the requests are spaced out until the end of the hour |
-| 🔴 red | **paused**: the part to keep free has been reached. It resumes by itself in the next hour |
+| 🟡 yellow | **close to the notch**: less than a quarter of the usable part is left, whoever has used the rest: the updates, an import or your other integrations. With **slowed down**, the updates are also spacing out their requests |
+| 🔴 red | **at the notch**: only the part to keep free is left. The updates are **paused**, and resume by themselves in the next hour |
 | 🔴 red | **limit reached**: Freshdesk refused a request, of the updates or of an import, because the whole account made too many. It resumes by itself at the time shown |
 
 - What uses it: at least one request per update (one for every 100 changed tickets), one for every ticket whose replies must be read, a few every half hour to check the open tickets, and a few once a day for the [nightly check](#the-nightly-check). In an import, the ticket list costs twice as much.
 - The part to keep free is chosen in the Settings, and applies in the same way to the updates every minute and to an import. It is 40% if not changed. With a low value your other integrations may find no requests left. With 0 the updates stop only when the quota is finished.
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
-- Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
+- Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the dashboard gets there little by little during the hour, so that the requests last: from 40% at the start to 10% after 45 minutes. Below that moving value the updates only slow down; they stop at the second value, where the notch is. The text of the ring shows both.
 - If Freshdesk changes the limit, for example from hours to minutes, the dashboard reads it from the answers and adapts; administrators see a notice. The same goes for the lower limits some requests can have.
 - To use less, raise **Time between updates** or the two parts to keep free.
 

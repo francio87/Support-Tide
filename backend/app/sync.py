@@ -423,7 +423,7 @@ def nightly_check(conn: db.Connection, client: FreshdeskClient, settings: Settin
 def _save_quota(conn: sqlite3.Connection, snap: dict, importing: bool = False) -> None:
     """Server and import take turns here: the newest reading stays, and each has its own pause, because the import stops
     before. Otherwise the page would jump between the two."""
-    own = {key: snap[key] for key in ("paused_until", "refused", "slow_interval")}
+    own = {key: snap[key] for key in ("paused_until", "refused", "slow_interval", "sync_part")}
     with db.transaction(conn):
         saved = {"import": None, **dict.fromkeys(own), **json.loads(db.get_state(conn, "api_quota") or "{}")}
         if (snap["observed_at"] or "") >= (saved.get("observed_at") or ""):

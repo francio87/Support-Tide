@@ -35,7 +35,7 @@ def test_observe_reads_account_quota_without_slowing_down(sleeps):
     rl.on_change = seen.append
     rl.observe(_headers(2029))
     snap = rl.snapshot()
-    assert snap["total"] == 3000 and snap["remaining"] == 2029 and snap["reserve"] == 1200
+    assert snap["total"] == 3000 and snap["remaining"] == 2029 and snap["reserve"] == snap["stop"] == 1200
     assert snap["window_end"] is not None and snap["slow_interval"] is None
     assert seen and seen[-1]["remaining"] == 2029
     rl.wait()                                            # far from the reserve
@@ -90,7 +90,19 @@ def _off_hours_limiter(remaining, minutes_left, off=True):
 
 @pytest.mark.parametrize("minutes_left, reserve", [(60, 1200), (30, 600), (15, 300), (2, 300)])
 def test_off_hours_reserve_shrinks_towards_window_end(minutes_left, reserve):
-    assert _off_hours_limiter(2500, minutes_left).snapshot()["reserve"] == pytest.approx(reserve, abs=2)
+    snap = _off_hours_limiter(2500, minutes_left).snapshot()
+    assert snap["reserve"] == pytest.approx(reserve, abs=2) and snap["stop"] == 300
+
+
+@pytest.mark.parametrize("off, low", [(False, 10), (True, 10), (True, 60)])
+def test_the_updates_stop_exactly_where_the_page_says(off, low):
+    rl = _off_hours_limiter(2500, 40, off)
+    rl.off_hours_percent = low
+    stop = rl.snapshot()["stop"]
+    assert stop == 30 * (low if off else 40)
+    for remaining, stops in ((stop + 1, False), (stop, True)):
+        rl.observe(_headers(remaining, minutes_left=40))
+        assert (rl._delay(0.0, datetime.now(timezone.utc))[1] is not None) == stops
 
 
 def test_the_part_kept_off_hours_is_chosen(sleeps):
@@ -168,6 +180,7 @@ def test_with_nothing_to_keep_free_only_a_finished_quota_stops_it(off, part, rem
 def test_server_and_import_do_not_replace_each_other_in_the_page():
     conn = db.connect(":memory:")
     server, backfill = RateLimiter(), RateLimiter()
+    backfill.sync_percent = 10
     server.observe(_headers(1100))
     with pytest.raises(QuotaPaused):
         server.wait()
@@ -177,7 +190,7 @@ def test_server_and_import_do_not_replace_each_other_in_the_page():
         sync._save_quota(conn, backfill.snapshot(), importing=True)
         saved = json.loads(db.get_state(conn, "api_quota"))
         assert saved["remaining"] == 715                 # the newest reading
-        assert saved["paused_until"] and saved["import"] == {"paused_until": None, "refused": False, "slow_interval": None}
+        assert saved["paused_until"] and saved["import"] == {"paused_until": None, "refused": False, "slow_interval": None, "sync_part": 300}
 
 
 @pytest.mark.parametrize("total, seconds, sublimit, ahead", [
@@ -358,4 +371,6 @@ def test_status_api_exposes_quota(client, settings):
         **rl.snapshot(), "window_end": rl.window_end.isoformat(), "reserve": 300}))   # lower off hours
     q = client.get("/api/status").json()["api_quota"]
     assert q["remaining"] == 3000 and q["reserve"] == 1200
+    db.set_state(conn, "api_quota", json.dumps({"total": 3000, "remaining": 2000, "reserve": 1200, "reserve_percent": 40}))
+    assert client.get("/api/status").json()["api_quota"]["stop"] == 1200     # saved by 0.5.1, which did not have it
     conn.close()
