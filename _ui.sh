@@ -14,7 +14,7 @@ elif [ ! -f "$ui" ] || [ -n "$(find frontend -path frontend/node_modules -prune 
     packages && build
   } || {
     echo "ERROR: the interface was not built, the reason is above. If it is about the network or a missing package, it is enough to try again:"
-    echo "  ./run.sh, or with the Dev Container: dcstop && dcup"
+    echo "  ./run.sh, or with the Dev Container: dc stop && dc up"
     exit 1
   }
 fi

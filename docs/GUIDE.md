@@ -712,7 +712,7 @@ Make a [backup](#-backup-and-moving-to-another-computer) and read what has chang
 |---|---|
 | On your computer | stop with Ctrl+C, `git pull`, `./run.sh` |
 | On a server | see below |
-| In the Dev Container | `git pull`, `dcstop && dcup` |
+| In the Dev Container | `git pull`, `dc stop && dc up` |
 
 On a server, from the `docker` folder:
 

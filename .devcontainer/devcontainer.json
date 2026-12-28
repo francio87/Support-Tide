@@ -11,5 +11,7 @@
   "postStartCommand": "trap '' HUP; mkdir -p -m 700 data-dev; setsid ./run.sh > data-dev/startup.log 2>&1 < /dev/null &",
   // everything the dashboard saves is next to the database: deleting data-dev/ starts again from an empty installation
   "containerEnv": { "BIND_HOST": "0.0.0.0", "DB_PATH": "data-dev/support-tide.db" },
+  // in `podman ps` one sees at once which project it belongs to: otherwise the name is made up
+  "runArgs": ["--name", "${localWorkspaceFolderBasename}-dev"],
   "appPort": ["127.0.0.1:8000:8000", "127.0.0.1:5173:5173"]
 }
