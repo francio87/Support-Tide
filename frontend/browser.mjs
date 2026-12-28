@@ -1,6 +1,6 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
    Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left. It changes one
-   without saving, and fails if a way of leaving does not ask first.
+   without saving, and fails if a way of leaving does not ask first. It saves a 0, and fails if the page takes it for an empty field.
    At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
@@ -147,6 +147,17 @@ try {
   console.log(`ok      ${Object.keys(WAYS).length} ways of leaving the settings`)
   await click('form .btn:not(.btn-primary):not([aria-label])')
   await until(`!document.querySelector('form .btn-primary')`, 'The change was not discarded')
+
+  // 0 is a value like the others: it is saved, and the field still cannot be left empty
+  const ZERO = `document.querySelector('#QUOTA_RESERVE_PERCENT')`
+  await run(`${ZERO}.select()`)
+  await send('Input.insertText', { text: '0' })
+  await until(`document.querySelector('form .btn-primary')`, 'There is no button to save')
+  await click('form .btn-primary')
+  await until(`!document.querySelector('form .btn-primary')`, 'The settings did not save 0')
+  const zero = await run(`[${ZERO}.value, ${ZERO}.required].join()`)
+  if (zero !== '0,true') throw new Error(`A quota to keep free of 0, value and required: ${zero}`)
+  console.log('ok      0 as the quota to keep free')
 
   // every theme of the picker must be applied at once, with colors of its own, and the chart must not be blank
   await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)

@@ -845,8 +845,8 @@ class SettingsIn(ConnectionIn):
     SYNC_SECONDS: int | None = Field(None, ge=30, le=3600)
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING"] | None = None
     MAX_REQUESTS_PER_MINUTE: int | None = Field(None, ge=1, le=1000)
-    QUOTA_RESERVE_PERCENT: int | None = Field(None, ge=40, le=90)
-    QUOTA_RESERVE_OFF_HOURS: int | None = Field(None, ge=10, le=90)
+    QUOTA_RESERVE_PERCENT: int | None = Field(None, ge=0, le=90)
+    QUOTA_RESERVE_OFF_HOURS: int | None = Field(None, ge=0, le=90)
     TICKET_BASE_URL: str | None = Field(None, max_length=200, pattern=r"^(https?://[^\s/?#]+(/[^\s?#]*)?)?$")
     BOT_AGENT_IDS: list[Id] | None = Field(None, max_length=200)
 
@@ -962,7 +962,7 @@ def api_agents_refresh(body: ConnectionIn):
             agents = [{"id": id, "name": name} for id, name in db.agent_names(conn).items()]
             return {"agents": agents, "error": db.get_state(conn, "agents_error")}
     except QuotaPaused:
-        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused, so as not to use up the API quota: try again later")
+        raise ApiError(409, "quota_paused", "Requests to Freshdesk are paused because of the API quota: try again later")
     except FreshdeskError as e:
         raise _freshdesk_error(e.status)
     except httpx.TransportError:

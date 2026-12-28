@@ -33,8 +33,8 @@ const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
   { id: 'sync', fields: [
     { name: 'SYNC_SECONDS', unit: t.settings.units.seconds, input: { type: 'number', required: true, min: 30, max: 3600 } },
     { name: 'MAX_REQUESTS_PER_MINUTE', unit: t.settings.units.perMinute, input: { type: 'number', required: true, min: 1, max: 1000 } },
-    { name: 'QUOTA_RESERVE_PERCENT', unit: '%', input: { type: 'number', required: true, min: 40, max: 90 } },
-    { name: 'QUOTA_RESERVE_OFF_HOURS', unit: '%', input: { type: 'number', required: true, min: 10, max: 90 } },
+    { name: 'QUOTA_RESERVE_PERCENT', unit: '%', input: { type: 'number', required: true, min: 0, max: 90 } },
+    { name: 'QUOTA_RESERVE_OFF_HOURS', unit: '%', input: { type: 'number', required: true, min: 0, max: 90 } },
     { name: 'WORK_HOURS' },
   ] },
   { id: 'app', fields: [
@@ -106,7 +106,7 @@ const agents = computed(() => [...new Map([...(data.value?.agents ?? []), ...(ch
 const names = (ids: number[]) => ids.map((id) => agents.value.find((a) => a.id === id)?.name ?? `Agent ${id}`).join(', ') || t.settings.noAgents
 
 /** Only if already set: on a new installation the empty domain would stop the other entries from being saved. */
-const isRequired = (f: Field) => Boolean(f.input?.required && current(f.name))
+const isRequired = (f: Field) => Boolean(f.input?.required && current(f.name) !== '')
 const isLocked = (name: SettingName) => data.value!.locked.includes(name)
 function help(name: SettingName): string {
   if (isLocked(name)) return t.settings.locked // how to fill it in is no longer useful
