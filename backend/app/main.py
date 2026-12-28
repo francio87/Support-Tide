@@ -18,7 +18,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache, wraps
 
-from typing import Annotated, Literal
+from typing import Annotated, AsyncIterator, Literal
 from urllib.parse import urlsplit
 from zoneinfo import available_timezones
 
@@ -107,7 +107,7 @@ async def _health_loop() -> None:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     with _conn() as conn:  # creates the DB if missing
         db.set_bots(conn, settings.bot_agent_ids)
         empty = db.get_state(conn, "tickets_updated_since") is None
@@ -750,7 +750,8 @@ def api_calendar(year: int | None = None):
     with _conn() as conn:
         overrides = db.list_overrides(conn, start, end)
         kinds = workdays.day_kinds(conn, start, end, settings)
-    days, months = [], [0] * 12
+    days = []
+    months: list[float] = [0] * 12
     d = start
     while d <= end:
         o = overrides.get(d)

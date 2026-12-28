@@ -16,7 +16,7 @@ FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 def _failed_request(record: logging.LogRecord) -> bool:
     """uvicorn access line, args = (client, method, path, HTTP version, status): errors only."""
-    return record.args[4] >= 400
+    return record.args[4] >= 400  # pyright: ignore[reportOperatorIssue]
 
 
 def apply_logging(settings: Settings) -> None:
@@ -47,4 +47,4 @@ def setup_logging(settings: Settings) -> None:
     root.addHandler(console)
     root.addHandler(file)
     apply_logging(settings)
-    root._support_tide = True
+    setattr(root, "_support_tide", True)

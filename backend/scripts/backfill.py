@@ -47,7 +47,7 @@ class ProgressPrinter:
             # day (in the configured time zone) of the ticket's last update: that is the order they come in
             "day": db.parse_utc(updated_at).astimezone().date().isoformat() if updated_at else None,
             # when slowed down, the pace so far would promise too much
-            "seconds_left": int((total - done) * max(elapsed / done, limiter.slow_interval or 0)) if reading and 0 < done < total and elapsed > 0 else None,
+            "seconds_left": int((total - done) * max(elapsed / done, limiter.slow_interval or 0)) if reading and total and 0 < done < total and elapsed > 0 else None,
         }
         finished = total is not None and done >= total or reading and done == 0
         step = 2 if reading else 1
