@@ -39,7 +39,7 @@ class Settings:
     db_path: Path
     holidays: str = "italy"                 # these three: see parse_... in workdays.py
     workdays: tuple[str, ...] = workdays.WEEKDAYS[:5]
-    work_hours: tuple[int, int] = (7, 20)   # only for the API quota: when the other integrations are in use
+    work_hours: tuple[int, int] = (7, 20)   # for the API quota, when the other integrations are in use, and for the nightly check
     agent_search_terms: list[str] = field(default_factory=list)
     log_level: str = "INFO"
     max_requests_per_minute: int = 120

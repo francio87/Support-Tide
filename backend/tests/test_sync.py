@@ -1,4 +1,5 @@
 import dataclasses
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -192,6 +193,54 @@ def test_a_key_that_cannot_read_the_replies_never_marks_a_ticket_as_read(tickets
     assert _queue(conn) == [] and db.conversations_count(conn) == 2 and not sync._failed
 
 
+def test_when_the_key_no_longer_sees_every_ticket_the_list_starts_again_from_the_last_check():
+    conn, calls, answer = db.connect(":memory:"), [], {"ticket_scope": 1}
+    check = lambda: sync.check_scope(conn, _client(lambda r: (200, answer), calls))
+    check()
+    check()
+    assert len(calls) == 1 and db.get_state(conn, "scope_checked_at")       # once an hour
+    checked, reached = "2026-12-14T10:00:00Z", "2026-12-14T10:50:00Z"
+    db.set_state(conn, "scope_checked_at", checked)
+    db.set_state(conn, "tickets_updated_since", reached)
+    db.set_state(conn, "last_sync_at", "2026-12-14T10:59:00Z")
+    answer["ticket_scope"] = 3
+    for _ in range(2):      # at every update, until the key is right
+        with pytest.raises(FreshdeskError, match=sync.KEY_SEES_PART):
+            check()
+        assert [db.get_state(conn, key) for key in ("tickets_updated_since", "scope_checked_at", "last_sync_at")] == [checked] * 3
+    answer["ticket_scope"] = 1
+    check()
+    assert db.get_state(conn, "tickets_updated_since") == checked and db.get_state(conn, "scope_checked_at") != checked
+
+
+def test_open_tickets_the_key_could_not_see_for_a_while_come_back_at_once():
+    conn, scope = db.connect(":memory:"), {"ticket_scope": 1}
+    open_ticket = _tk(1, "2026-12-14T10:00:00Z", status=2)
+
+    def routes(request):
+        path, seen = request.url.path, scope["ticket_scope"] == 1
+        if path == "/api/v2/agents/me":
+            return 200, scope
+        if path == "/api/v2/search/tickets":
+            return 200, {"total": int(seen), "results": [open_ticket] * seen}
+        return (200, open_ticket) if seen else (403, {})
+
+    def cycle():
+        sync.check_scope(conn, _client(routes, []))
+        sync.sync_open(conn, _client(routes, []), SETTINGS)
+        return [t["id"] for t in db.open_tickets(conn)]
+
+    assert cycle() == [1]
+    scope["ticket_scope"] = 2
+    db.set_state(conn, "overdue_synced_at", None)
+    assert cycle() == []        # the permission was lost since the last check: the ticket looks deleted
+    db.set_state(conn, "scope_checked_at", "2026-12-14T10:00:00Z")
+    with pytest.raises(FreshdeskError, match=sync.KEY_SEES_PART):
+        cycle()
+    scope["ticket_scope"] = 1
+    assert cycle() == [1]
+
+
 def test_ticket_already_read_by_the_other_process_is_not_read_twice():
     conn = db.connect(":memory:")
     db.upsert_tickets(conn, [_tk(i, f"2026-12-1{i}T10:00:00Z", stats=False) for i in (1, 2, 3)], SETTINGS.tz)
@@ -378,3 +427,43 @@ def test_status_date_is_asked_once_for_open_tickets_and_again_when_reopened():
     db.upsert_tickets(conn, [_tk(1, day(3), stats=False, status=3)], SETTINGS.tz)
     db.upsert_tickets(conn, [_tk(1, day(4), stats=False, status=2)], SETTINGS.tz)
     assert [r["id"] for r in db.tickets_without_dates(conn)] == [1]
+
+
+def test_the_nightly_check_finds_what_the_updates_lost_and_corrects_the_past(monkeypatch):
+    at = "2026-12-{:02}T10:00:00Z".format
+    reply = lambda id, day, incoming=False: {"id": id, "user_id": 50 if incoming else 7, "incoming": incoming, "created_at": at(day), "private": False, "source": 0}
+    talks = {1: [reply(11, 14)], 2: [reply(21, 14), reply(22, 15, True), reply(23, 16)], 3: [reply(31, 15)], 4: [reply(41, 14), reply(42, 15), reply(43, 16)]}
+    listed = [_tk(id, c[-1]["created_at"], c[-1]["created_at"]) for id, c in talks.items()]
+    listed.sort(key=lambda t: t["updated_at"])
+    conn, calls = db.connect(":memory:"), []
+    db.upsert_tickets(conn, [listed[0], _tk(2, at(14), at(14)), listed[-1]], SETTINGS.tz)
+    for id, known in ((1, 1), (2, 1), (4, 2)):      # 2 is an old version, 3 is missing, 4 is up to date but without its last reply
+        db.replace_conversations(conn, id, talks[id][:known], SETTINGS.tz, talks[id][-1]["created_at"] if id == 4 else at(14))
+    for key, value in ("complete_since", "2026-12-10"), ("replies_since", at(10)), ("tickets_updated_since", at(17)), ("checked_at", at(17)):
+        db.set_state(conn, key, value)
+    assert _queue(conn) == []       # nobody would notice
+
+    def check(day, hour):
+        monkeypatch.setattr(sync, "_utcnow", lambda: datetime(2026, 12, day, hour, tzinfo=timezone.utc))
+        calls.clear()
+        routes = lambda r: (200, listed if r.url.path == "/api/v2/tickets" else talks[int(r.url.path.split("/")[4])])
+        sync.nightly_check(conn, _client(routes, calls), SETTINGS, lambda now: now.hour >= 19)
+        return [path.removeprefix("/api/v2") for _, path, _ in calls]
+
+    assert check(18, 12) == [] and check(17, 23) == []      # working hours, and less than a day after the last one
+    assert sorted(check(18, 20)) == ["/tickets", "/tickets/2/conversations", "/tickets/3/conversations", "/tickets/4/conversations"]
+    work = [tuple(r) for r in conn.execute("SELECT day - (SELECT MIN(day) FROM work), ticket_id, is_new, reopened FROM work ORDER BY 2, 1")]
+    assert work == [(0, 1, 1, None), (0, 2, 1, None), (2, 2, 0, 1), (1, 3, 1, None), (0, 4, 1, None), (1, 4, 0, 0), (2, 4, 0, 0)]
+    assert check(18, 21) == [] and check(19, 20) == ["/tickets"]        # once a night; now everything is the same
+    assert check(20, 12) == [] and check(21, 21) == ["/tickets"]
+    assert check(23, 12) == [] and check(23, 22) == ["/tickets"]
+
+
+def test_the_check_is_done_anyway_when_there_is_no_time_outside_working_hours(monkeypatch):
+    conn, calls, start = db.connect(":memory:"), [], datetime(2026, 12, 14, 9, tzinfo=timezone.utc)
+    for key, value in ("complete_since", "2026-12-10"), ("tickets_updated_since", "2026-12-14T08:00:00Z"):
+        db.set_state(conn, key, value)
+    for hours, asked in ((0, 0), (24, 0), (47, 0), (48, 1), (72, 1), (96, 2)):
+        monkeypatch.setattr(sync, "_utcnow", lambda: start + timedelta(hours=hours))
+        sync.nightly_check(conn, _client(lambda r: (200, []), calls), SETTINGS, lambda now: False)
+        assert len(calls) == asked, hours

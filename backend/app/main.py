@@ -36,8 +36,8 @@ from . import VERSION, auth, backfill_job, db, secret, stats, workdays
 from .config import EDITABLE, PROJECT_DIR, Settings, from_saved, get_settings, load_settings, read_saved
 from .errors import ApiError
 from .logging_setup import apply_logging, setup_logging
-from .freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, check_key, iso_utc, limiter
-from .sync import KEY_CANNOT_READ, first_complete_day, run_sync, sync_agents
+from .freshdesk import PARTIAL, FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, check_key, iso_utc, limiter
+from .sync import KEY_CANNOT_READ, KEY_SEES_PART, first_complete_day, run_sync, sync_agents
 
 settings = load_settings()
 setup_logging(settings)
@@ -334,7 +334,7 @@ def api_status(request: Request):
     with _conn() as conn:
         error, agents_error = db.get_state(conn, "last_error"), db.get_state(conn, "agents_error")
         if error and not admin:     # the technical details may contain addresses and names: the page only needs to know that it failed
-            error = next((known for known in ("Freshdesk 401", KEY_CANNOT_READ) if known in error), "")
+            error = next((known for known in ("Freshdesk 401", KEY_CANNOT_READ, KEY_SEES_PART) if known in error), "")
         return {
             "version": VERSION,
             "configured": settings.configured,
@@ -937,6 +937,9 @@ def _freshdesk_error(status: int | None) -> ApiError:
         return ApiError(400, "key_rejected", "Freshdesk rejects the API key")   # not 401: for the page it means session expired
     if status == 403:
         return ApiError(400, "key_not_allowed", "Freshdesk does not let this API key read tickets and replies: use the key of an administrator")
+    if status == PARTIAL:
+        return ApiError(400, "key_sees_part", "The owner of this API key cannot see all the tickets in Freshdesk, so the numbers would be too low: "
+                                              "use the key of someone who can")
     if status == 404:
         return ApiError(400, "domain_not_found", "There is no Freshdesk with this domain")
     return ApiError(502, "freshdesk_unavailable", f"Freshdesk does not answer as expected ({status or 'no connection'}): try again shortly",

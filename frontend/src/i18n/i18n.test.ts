@@ -16,7 +16,7 @@ it('every error code of the server is translated in every language', () => {
 
 it('the page and the server use the same words for the errors of the API key', () => {
   const words = [...read('../App.vue').matchAll(/last_error\.includes\('(.+?)'\)/g)].map((m) => m[1]!)
-  expect(words.length).toBe(2)
+  expect(words.length).toBe(3)
   const server = read('../../../backend/app/main.py') + read('../../../backend/app/sync.py')
   expect(words.filter((w) => !server.includes(`"${w}"`))).toEqual([])
 })

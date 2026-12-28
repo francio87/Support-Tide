@@ -76,6 +76,7 @@ export const en = {
     paused: (text: string) => `${text} · paused`,
     setupNeeded: 'Freshdesk is not configured: an administrator must enter the domain and API key in Settings, from the top-right menu.',
     keyRejected: 'Freshdesk rejects the API key: an administrator must check it in Settings, together with the domain.',
+    keySeesPart: 'The updates have stopped: the owner of the API key cannot see all the tickets in Freshdesk, so the numbers would be too low. An administrator must enter another key in Settings: the missing tickets will then be downloaded.',
     keyCannotRead: 'The API key cannot read the replies to the tickets, so they are missing from the numbers. An administrator must enter another key in Settings: the missing replies will then be downloaded.',
     syncFailed: (error: string) => `Last update failed${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>
@@ -708,7 +709,7 @@ export const en = {
       HOLIDAYS: { label: 'Public holidays', help: 'Public holidays are added to the Calendar automatically. Add local holidays and company closures by hand.' },
       WORKDAYS: { label: 'Working days', help: 'Select at least one day. Averages, typical days and waits are calculated only on these days, in the past too.' },
       WORK_HOURS: { label: 'Working hours',
-        help: 'Only used to calculate the API quota to keep free. Averages and waits are calculated on whole days. For a company that is always open, set 00:00 to 24:00. For a night shift, for example, 22:00 to 06:00.' },
+        help: 'Outside these hours the updates can use more of the API quota, and the nightly check is done. Averages and waits are calculated on whole days. For a company that is always open, set 00:00 to 24:00. For a night shift, for example, 22:00 to 06:00.' },
       LOG_LEVEL: { label: 'Log detail', help: 'Logs are in data/support-tide.log. DEBUG also shows every request.' },
     },
     keyIsSet: 'Set: type here to replace it',

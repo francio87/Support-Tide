@@ -105,6 +105,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **Every request costs 1 credit**, even a failed one: 1 per 100 tickets listed (2 with `stats`, in the backfill and after a pause of over an hour) and 1 for each ticket whose replies must be read.
 - **The list is by last update**: if a ticket already listed is updated, the others shift and one would be lost silently. Every request starts again from the last `updated_at` seen, never from "page 2".
 - **Deleted and spam tickets** disappear from the list and from the search without any warning. Asked for by number they answer 200 with the previous status and `deleted` or `spam` set to `true`, not 404. This is why `sync_open` checks the open ones every 30 minutes. Their replies answer 200 too. A ticket that does not exist answers 404, and so does an archived one.
+- **`/agents/me` says which tickets the owner of the key can see** (`ticket_scope`: 1 all, 2 those of their groups, 3 their own), and every key can ask. Only 1 is accepted (`check_scope`). 2 and 3 come from the documentation: never seen on a real account.
 - **A 403 on the replies is about the key**, not the ticket: a ticket is skipped only if in the same cycle another one can be read (`sync_conversations`), or its replies would be missing without anyone knowing. Never seen on a real account.
 - **A ticket merged into another one** keeps only a private note: its messages are in the other one, so they count once.
 - The search returns 300 tickets at most. Those closed and untouched for 120 days are no longer listed.
@@ -116,6 +117,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **The ring in the page** must tell a refusal of Freshdesk (`refused`) from our own pause. Server and import each save their own pause (`_save_quota`), or it would jump between red and blue.
 - **The backfill is a separate process**, started and stopped by the server (`backfill_job.py`): in the same process `_lock` and `limiter` would stop the sync for its whole duration. It stops with **a single** SIGTERM: at the second it exits without saving.
 - **Only the start day is chosen**. No end day: Freshdesk lists by last update, so tickets updated later would be missing, and `complete_since` is a single day and would not show the gaps.
+- **The nightly check** (`nightly_check`) is a second look at the last two weeks, not a way to read everything again: `agent_responded_at` and `requester_responded_at` say if the last message of each side is there. On a real account they matched the messages, except in a few tickets: those merged into another one, read again every night for nothing, and some, often forwarded, where our last message is later than their date: if that one were lost, the check would not see it. A history of the statuses was considered and left out: the work is counted from the replies, which keep their date.
 - **Verified data** (`complete_since`): from that day on the database has all the tickets and their replies. It moves only when the list is finished and there are no replies left to read (`complete_pending`).
 
 ## Settings
@@ -123,7 +125,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **A new entry** must be added to `config.py` (`EDITABLE`), `SettingsIn`, `SettingsPage.vue`, `.env.example`, the texts (`settings.fields` in `i18n/`) and the guide. Left out of the page on purpose: `DB_PATH`, `ALLOWED_HOSTS` (a mistake would lock everyone out) and `ADMIN_PASSWORD`.
 - **Working days**: `WORKDAYS`, then `HOLIDAYS`, then the Calendar exceptions, which win. Everything that counts days gets the three together from `workdays.day_kinds`.
 - **Public holidays**: a new list needs an official source to test it against: ours are the law for Italy and the United States, gov.uk for England. Days moved from a weekend follow the law of the country, not `WORKDAYS`. A new holiday code needs its text in every language. No days written as MM-DD, removed on purpose: whatever is not in a list goes in the Calendar, every year.
-- **`WORK_HOURS` is only for the quota**: averages and waits count whole days. Whole hours only.
+- **`WORK_HOURS` is only for the quota and the nightly check**: averages and waits count whole days. Whole hours only.
 - **Domain and time zone are locked** once there are tickets (`_locked`): two accounts, or two ways of counting days, would mix.
 - **"Check" never saves**, because nobody expects it from a check: agents read with a key that is not saved must never end up in the database. "Refresh agents" uses the saved key and does write them.
 
