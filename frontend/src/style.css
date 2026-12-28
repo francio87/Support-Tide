@@ -39,14 +39,14 @@
   --ink: #24282e; --ink-2: #5c626b; --grid: #e4e6ea; --axis: #babec3; --accent: #257de0; --danger-bg: #ffe8e6;
   --heat-1: #e0efff; --heat-2: #c1dcfb; --heat-3: #97c3f5; --heat-4: #569ae4; --heat-5: #00529c;
 }
-/* The page is darker: the cards need no outline, and what is on them needs a lighter fill. */
+/* Header and agents on a lighter band. The page is a little darker: the cards need no outline, and what is on them needs a lighter fill. */
 [data-theme="light-mist"] {
-  --page: #e1e6e9; --surface: #fcfdfd; --fill: #d4dadf; --raised: #ffffff;
-  --ink: #21272f; --ink-2: #535c67; --grid: #dae1e5; --axis: #adb6bb; --accent: #257de0; --danger-bg: #ffe6e4;
+  --page: #eef1f3; --surface: #ffffff; --fill: #e0e5e9; --raised: #ffffff; --shell: #f8fafb; --mark: var(--accent);
+  --ink: #21272f; --ink-2: #535c67; --grid: #e3e7ea; --axis: #adb6bb; --accent: #257de0; --danger-bg: #ffe6e4;
   --heat-1: #deecfd; --heat-2: #bfdaf9; --heat-3: #95c1f3; --heat-4: #569ae4; --heat-5: #00529c;
   --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 24px -16px color-mix(in srgb, var(--ink) 28%, transparent);
 }
-[data-theme="light-mist"] :is(.card, .stat-row) { --fill: #e6eaed; }
+[data-theme="light-mist"] :is(.card, .stat-row) { --fill: #ebeff1; }
 [data-theme="light-paper"] {
   --page: #ebe7e1; --surface: #f7f4ef; --fill: #e1dcd2; --raised: #fffdf8;
   --ink: #2e2924; --ink-2: #655e54; --grid: #e1dcd2; --axis: #b9b2a5; --accent: #1e78db; --danger-bg: #fbdedc;
@@ -105,7 +105,7 @@
   html { scrollbar-gutter: stable; scrollbar-color: var(--axis) transparent; } /* pages with and without a scrollbar start at the same point */
   body { @apply bg-page text-ink font-sans text-body antialiased; }
   /* the band behind the agents: from the edge of the window to the end of their bar, 17rem wide in a page of 1520px at most */
-  [data-theme="dark-deep"] body:has(aside) { --end: calc(max(0px, 50% - 760px) + 17rem); background-image: linear-gradient(90deg, var(--shell) calc(var(--end) - 1px), var(--grid) 0 var(--end), transparent 0); }
+  :is([data-theme="light-mist"], [data-theme="dark-deep"]) body:has(aside) { --end: calc(max(0px, 50% - 760px) + 17rem); background-image: linear-gradient(90deg, var(--shell) calc(var(--end) - 1px), var(--grid) 0 var(--end), transparent 0); }
   button, label, select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
