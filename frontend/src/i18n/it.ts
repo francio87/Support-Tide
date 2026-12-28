@@ -120,6 +120,7 @@ export const it: Messages = {
     paused: (text: string) => `${text} · pausa`,
     setupNeeded: 'Freshdesk non configurato: un amministratore deve inserire dominio e API key nelle Impostazioni, dal menu in alto a destra.',
     keyRejected: 'Freshdesk rifiuta la API key: un amministratore deve controllarla nelle Impostazioni, insieme al dominio.',
+    keyCannotRead: 'La API key non può leggere le risposte ai ticket, che quindi mancano dai numeri. Un amministratore deve inserire un\'altra chiave nelle Impostazioni: le risposte mancanti verranno poi scaricate.',
     syncFailed: (error: string) => `Ultimo aggiornamento fallito${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>
       `Import dello storico${day && ` dal ${day}`} interrotto da un errore${error && `: ${error}`}. Per riprenderlo, apri "Importa lo storico" nel menu in alto a destra.`,

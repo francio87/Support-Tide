@@ -37,7 +37,7 @@ from .config import EDITABLE, PROJECT_DIR, Settings, from_saved, get_settings, l
 from .errors import ApiError
 from .logging_setup import apply_logging, setup_logging
 from .freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, check_key, iso_utc, limiter
-from .sync import first_complete_day, run_sync, sync_agents
+from .sync import KEY_CANNOT_READ, first_complete_day, run_sync, sync_agents
 
 settings = load_settings()
 setup_logging(settings)
@@ -334,7 +334,7 @@ def api_status(request: Request):
     with _conn() as conn:
         error, agents_error = db.get_state(conn, "last_error"), db.get_state(conn, "agents_error")
         if error and not admin:     # the technical details may contain addresses and names: the page only needs to know that it failed
-            error = "Freshdesk 401" if "Freshdesk 401" in error else ""
+            error = next((known for known in ("Freshdesk 401", KEY_CANNOT_READ) if known in error), "")
         return {
             "version": VERSION,
             "configured": settings.configured,

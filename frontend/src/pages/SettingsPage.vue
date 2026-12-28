@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /* The entries of the .env, which can be changed without a restart. What is saved here is in the local database and takes precedence over the .env. */
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import { errors } from '@/api/queryClient'
 import { useRefreshAgents, useSaveSettings, useSettings, useStatus } from '@/api/queries'
 import type { HolidayList, SettingChanges, SettingName, Weekday } from '@/api/types'
 import AppIcon from '@/components/AppIcon.vue'
@@ -11,6 +12,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { isAdmin } from '@/composables/useSession'
 import { t } from '@/i18n'
 import { locale } from '@/i18n/language'
+import { mayLeave, unsaved } from '@/lib/unsaved'
 
 const { cards, fields } = t.settings
 interface Field { name: SettingName; input?: Record<string, unknown>; /** next to a number */ unit?: string }
@@ -56,7 +58,6 @@ const check = useRefreshAgents()
 /** Only the changes to save: if the data is refreshed, what is being typed stays. */
 const edits = ref<SettingChanges>({})
 const changes = computed(() => Object.keys(edits.value).length)
-onBeforeRouteLeave(() => !changes.value || confirm(t.settings.leave))
 /** Of the API key we only know whether it is there: the field starts empty. */
 const current = (name: SettingName) => (name === 'FRESHDESK_API_KEY' ? '' : data.value!.values[name])
 const shown = (name: SettingName) => edits.value[name] ?? current(name)
@@ -74,6 +75,14 @@ const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 watch(() => data.value?.suggest_timezone, (suggest) => {
   if (suggest && !edits.value.TIMEZONE && TIMEZONES.includes(browserZone)) edit('TIMEZONE', browserZone)
 }, { immediate: true })
+
+// whoever leaves is asked first, but not for the suggested time zone alone: they have not changed anything
+watchEffect(() => {
+  const own = Object.entries(edits.value).some(([name, value]) => !(name === 'TIMEZONE' && data.value?.suggest_timezone && value === browserZone))
+  unsaved.value = own ? discard : null
+})
+onUnmounted(() => { unsaved.value = null }) // e.g. the session is over
+onBeforeRouteLeave(mayLeave)
 
 /** Monday to Sunday: 1 January 2024 was a Monday. */
 const WEEKDAYS = (['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as Weekday[])
@@ -135,14 +144,19 @@ function checkKey() {
 /** The bar says it for a moment, then leaves: it would cover the page. */
 const justSaved = ref(false)
 let hide: ReturnType<typeof setTimeout> | undefined
+function saved(sent: SettingChanges) {
+  // what was changed while saving stays, still to be saved
+  for (const name of Object.keys(sent) as SettingName[]) if (edits.value[name] === sent[name]) delete edits.value[name]
+  justSaved.value = true
+  clearTimeout(hide)
+  hide = setTimeout(() => { justSaved.value = false }, 4000)
+}
 function submit() {
   if (check.isError.value) check.reset() // its message would be about the previous attempt
   const connected = isNew(CONNECTION)
-  save.mutate(edits.value, { onSuccess: ({ values }) => {
-    edits.value = {}
-    justSaved.value = true
-    clearTimeout(hide)
-    hide = setTimeout(() => { justSaved.value = false }, 4000)
+  const sent = { ...edits.value }
+  save.mutate(sent, { onSuccess: ({ values }) => {
+    saved(sent)
     // the agents at once in every page: the first sync can take minutes
     if (connected && values.FRESHDESK_DOMAIN && values.FRESHDESK_API_KEY) refresh.mutate({})
   } })
@@ -151,8 +165,12 @@ function discard() {
   edits.value = {}
   check.reset()
   save.reset()
+  delete errors.write
 }
-const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess: () => { delete edits.value[name] } })
+function restore(name: SettingName) {
+  const before = { [name]: edits.value[name] }
+  save.mutate({ [name]: null }, { onSuccess: () => saved(before) })
+}
 </script>
 
 <template>
@@ -206,9 +224,9 @@ const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess
             <option v-for="level in new Set([...LEVELS, data.values.LOG_LEVEL])" :key="level">{{ level }}</option>
           </select>
           <div v-else class="flex items-center gap-2">
-            <input :id="f.name" class="field min-w-0" :class="f.unit ? 'w-24 text-right tabular-nums' : 'w-full'" spellcheck="false" autocomplete="off" v-bind="f.input" :required="isRequired(f)" :value="shown(f.name)" :aria-describedby="`${f.name}-help`"
+            <input :id="f.name" class="field min-w-0" :class="f.unit ? 'w-24 text-right tabular-nums' : 'w-full'" spellcheck="false" autocomplete="off" v-bind="f.input" :required="isRequired(f)" :value="shown(f.name)" :aria-describedby="`${f.unit ? `${f.name}-unit ` : ''}${f.name}-help`"
               :placeholder="f.name === 'FRESHDESK_API_KEY' ? (data.values.FRESHDESK_API_KEY ? t.settings.keyIsSet : t.settings.keyNotSet) : (f.input?.placeholder as string)" @input="onInput(f.name, $event)" />
-            <span v-if="f.unit" class="text-ink-2">{{ f.unit }}</span>
+            <span v-if="f.unit" :id="`${f.name}-unit`" class="text-ink-2">{{ f.unit }}</span>
             <button v-if="f.name === 'FRESHDESK_API_KEY'" type="button" class="btn w-10 shrink-0 px-0" :disabled="!canCheck" :aria-label="t.settings.check" :data-tip="checkTip" @click="checkKey">
               <span v-if="check.isPending.value" class="size-4 animate-spin rounded-full border-2 border-line border-t-accent" />
               <AppIcon v-else :name="check.isError.value ? 'error' : 'check'" :size="20" :style="{ color: check.isError.value ? 'var(--critical)' : check.data.value ? 'var(--good)' : undefined }" />
@@ -230,7 +248,7 @@ const restore = (name: SettingName) => save.mutate({ [name]: null }, { onSuccess
 
     <!-- only when there is something to save: until then nothing covers the page -->
     <div class="sticky bottom-4 z-10" role="status">
-      <div v-if="changes || save.isError.value || justSaved" class="card flex flex-wrap items-center justify-end gap-3 border border-line px-5 py-3 shadow-xl">
+      <div v-if="changes || save.isPending.value || save.isError.value || justSaved" class="card flex flex-wrap items-center justify-end gap-3 border border-line px-5 py-3 shadow-xl">
         <p v-if="save.isError.value" class="mr-auto text-danger-ink wrap-anywhere">{{ save.error.value?.message }}</p>
         <p v-else class="mr-auto">{{ save.isPending.value ? t.settings.saving : changes ? t.settings.changes(changes) : t.settings.saved }}</p>
         <button v-if="changes || save.isError.value" type="button" class="btn" :disabled="save.isPending.value" @click="discard">{{ t.settings.discard }}</button>

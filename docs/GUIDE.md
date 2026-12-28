@@ -484,6 +484,8 @@ Press **Check**, the icon next to the key: it tries domain and key with Freshdes
 
 Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search. Otherwise nothing is saved, and the reason is in the bar with the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
 
+If later the key can no longer read the replies, a red notice on the page says so. The tickets stay in the queue, and their replies are downloaded as soon as the key can read them again, or you enter another one.
+
 - 🔒 **It only reads.** Any request to Freshdesk other than a read is blocked before it leaves.
 - 👑 **Whose key?** Best that of a Freshdesk administrator: only they can read the full list of agents. With another key the names are searched by the email domain of the key's owner; if some are still shown as "Agent 123", add **Terms to search for agents** in Settings.
 - 🔑 **The key is stored encrypted** and never shown. The secret that opens it is in a separate file, `data/support-tide.db.key`: a copy of the database alone does not reveal the key, a copy of the whole `data/` folder does. If someone may have copied that folder, generate a new key in Freshdesk: replacing it only here is not enough.
@@ -492,7 +494,7 @@ Then press **Save**: the agents appear in every page and the first update starts
 
 In the top-right menu, only for administrators. On a wide screen the column on the left shows which part of the page you are in, and a click goes to another one.
 
-As soon as you change something, a bar at the bottom says how many changes there are to save: **Save** applies them immediately, without a restart, and **Discard changes** goes back. If you leave the page before saving, it asks you to confirm. An import already running finishes with the previous settings.
+As soon as you change something, a bar at the bottom says how many changes there are to save: **Save** applies them immediately, without a restart, and **Discard changes** goes back. If you leave the page before saving, sign out, change the language or reload, it asks you to confirm. An import already running finishes with the previous settings.
 
 | Setting | What it does | Default and limits |
 |---|---|---|

@@ -28,7 +28,9 @@ STATS_AFTER = timedelta(hours=1)     # after a longer pause it is worth asking f
 SYNC_PERCENT = 10                    # of the hourly quota, left by the import to the updates: at the busiest hour they need about 5%
 IMPORT_SPEED = 0.8                   # of the requests per minute; the rest is for the updates, so together they stay within them
 
-_failed: set[int] = set()            # tickets with a 5xx error: at the end of the queue, not to block the others
+KEY_CANNOT_READ = "Freshdesk 403 on the replies"     # the page looks for these words, as for "Freshdesk 401"
+
+_failed: set[int] = set()            # tickets with a 5xx error or a 403: at the end of the queue, not to block the others
 _lock = threading.Lock()             # prevents concurrent syncs (loop + backfill)
 
 # Progress (phase, done, total or None, updated_at of the ticket or None): the backfill uses it
@@ -296,10 +298,13 @@ def sync_conversations(conn: db.Connection, client: FreshdeskClient, settings: S
 
     A ticket that gives an error goes to the end of the queue and the others go on; the error is raised when only
     such tickets are left, or after 3 in a row: then it is Freshdesk that is not responding.
+    403 is about who owns the key: deleted and spam tickets answer 200. If another ticket can be read, only that one is out of
+    reach and is skipped. Otherwise the key cannot read any: they stay in the queue, for when it can.
     When `leave` says so, the others wait for the next cycle."""
     todo = db.tickets_needing_conversations(conn, limit + len(_failed), oldest_first, since)
     todo = sorted(todo, key=lambda r: r["id"] in _failed)[:limit]
     done, in_a_row, error = 0, 0, None
+    readable, refused = False, []
     for queued in todo:
         if leave():
             break
@@ -311,11 +316,18 @@ def sync_conversations(conn: db.Connection, client: FreshdeskClient, settings: S
             continue
         try:
             db.replace_conversations(conn, row["id"], client.list_conversations(row["id"]), settings.tz, row["updated_at_utc"])
+            readable = True
         except (FreshdeskError, KeyError, TypeError, ValueError, AttributeError, sqlite3.IntegrityError) as e:
             status = getattr(e, "status", 502) or 0  # a message without the usual fields is like an error of the server
-            if status in (403, 404):  # ticket deleted/not visible: do not try again
-                log.info("Conversations of ticket %s cannot be read (%s): skipping", row["id"], status)
-                db.mark_unreadable(conn, row["id"], row["updated_at_utc"], gone=status == 404)
+            if status == 404:  # it no longer exists, or it is archived: do not try again
+                log.info("Conversations of ticket %s cannot be read (404): skipping", row["id"])
+                db.mark_unreadable(conn, row["id"], row["updated_at_utc"], gone=True)
+            elif status == 403:
+                _failed.add(row["id"])
+                refused.append(row)
+                if not readable and len(refused) == 3:
+                    break
+                continue
             elif status >= 500 and in_a_row < 2:
                 log.warning("Conversations of ticket %s not read, trying again at the end: %s", row["id"], e)
                 _failed.add(row["id"])
@@ -325,6 +337,15 @@ def sync_conversations(conn: db.Connection, client: FreshdeskClient, settings: S
                 raise
         _failed.discard(row["id"])
         done, in_a_row = done + 1, 0
+        if progress:
+            progress(row["updated_at_utc"])
+    if refused and not readable:
+        raise FreshdeskError(f"{KEY_CANNOT_READ}: the API key is not allowed to read them", 403)
+    for row in refused:
+        log.info("Conversations of ticket %s cannot be read (403): skipping", row["id"])
+        db.mark_unreadable(conn, row["id"], row["updated_at_utc"], gone=False)
+        _failed.discard(row["id"])
+        done += 1
         if progress:
             progress(row["updated_at_utc"])
     if error and not done:

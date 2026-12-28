@@ -167,10 +167,29 @@ def test_unreadable_ticket_keeps_saved_replies(code, still_open):
     db.upsert_tickets(conn, [_tk(1, "2026-12-10T10:00:00Z", stats=False, status=2)], SETTINGS.tz)
     db.replace_conversations(conn, 1, [{"id": 1, "user_id": 7, "created_at": "2026-12-10T09:30:00Z",
                                         "private": False, "source": 0}], SETTINGS.tz, "2026-12-10T10:00:00Z")
-    db.upsert_tickets(conn, [_tk(1, "2026-12-11T10:00:00Z", stats=False, status=2)], SETTINGS.tz)
-    sync.sync_conversations(conn, _client(lambda r: (code, {}), []), SETTINGS)
-    assert db.conversations_count(conn) == 1 and _queue(conn) == []
+    db.upsert_tickets(conn, [_tk(1, "2026-12-11T10:00:00Z", stats=False, status=2), _tk(2, "2026-12-01T10:00:00Z", stats=False)], SETTINGS.tz)
+    steps = []
+    client = _client(lambda r: (code, {}) if "/1/" in r.url.path else (200, []), [])      # the other one can be read: it is not the key
+    assert sync.sync_conversations(conn, client, SETTINGS, progress=steps.append) == len(steps) == 2
+    assert db.conversations_count(conn) == 1 and _queue(conn) == [] and not sync._failed
     assert len(db.open_tickets(conn)) == still_open
+
+
+@pytest.mark.parametrize("tickets, asked", [(1, 1), (5, 3)])
+def test_a_key_that_cannot_read_the_replies_never_marks_a_ticket_as_read(tickets, asked):
+    conn = db.connect(":memory:")
+    day = "2026-12-1{}T10:00:00Z".format
+    message = {"id": 1, "user_id": 7, "created_at": day(0), "private": False, "source": 0}
+    db.upsert_tickets(conn, [_tk(9, day(0), stats=False), *(_tk(i, day(i), stats=False) for i in range(1, tickets + 1))], SETTINGS.tz)
+    db.replace_conversations(conn, 9, [message], SETTINGS.tz, day(0))       # read with the previous key
+    queue = list(range(1, tickets + 1))
+    calls = []
+    with pytest.raises(FreshdeskError, match=sync.KEY_CANNOT_READ):
+        sync.sync_conversations(conn, _client(lambda r: (403, {}), calls), SETTINGS)
+    assert len(calls) == asked and _queue(conn) == queue
+    answer = lambda r: (200, [{**message, "id": 2, "created_at": day(1)}] if "/1/" in r.url.path else [])
+    assert sync.sync_conversations(conn, _client(answer, []), SETTINGS) == tickets      # a key that can: nothing is missing
+    assert _queue(conn) == [] and db.conversations_count(conn) == 2 and not sync._failed
 
 
 def test_ticket_already_read_by_the_other_process_is_not_read_twice():

@@ -76,6 +76,7 @@ export const en = {
     paused: (text: string) => `${text} · paused`,
     setupNeeded: 'Freshdesk is not configured: an administrator must enter the domain and API key in Settings, from the top-right menu.',
     keyRejected: 'Freshdesk rejects the API key: an administrator must check it in Settings, together with the domain.',
+    keyCannotRead: 'The API key cannot read the replies to the tickets, so they are missing from the numbers. An administrator must enter another key in Settings: the missing replies will then be downloaded.',
     syncFailed: (error: string) => `Last update failed${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>
       `History import${day && ` from ${day}`} stopped by an error${error && `: ${error}`}. To resume it, open "Import history" in the top-right menu.`,
