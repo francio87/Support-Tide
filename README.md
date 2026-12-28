@@ -63,10 +63,19 @@ The Dev Container already has everything. On your computer you only need the [De
 **1. The `dc` command**, to add to `~/.bashrc` and use from the project folder:
 ```bash
 # With Docker: remove "--docker-path podman" and write docker instead of podman
+dc_port() {  # the first port from $1 on that no program is using and no container has, not even a stopped one
+  local p=$1
+  # ss, and not a trial connection: on some computers it succeeds on every port, even with nothing there
+  while [ -n "$(ss -Htln "sport = :$p")" ] || podman ps -a --format '{{.Ports}}' | grep -q ":$p->"; do p=$((p + 1)); done
+  echo $p
+}
 dc() {
   local mine="label=devcontainer.local_folder=$PWD" c
   case "${1-}" in
-    up) devcontainer up --docker-path podman ;;
+    up)  # the ports are chosen when the container is created, then they stay the same
+      DC_PORT=$(dc_port 8000) DC_UI_PORT=$(dc_port 5173) devcontainer up --docker-path podman || return
+      c=$(podman ps -q --filter "$mine")
+      echo "Dashboard: http://$(podman port $c 8000)   npm run dev: http://$(podman port $c 5173)" ;;
     stop)  # first the server, which saves the import in progress (15 seconds at most), then the container
       c=$(podman ps -q --filter "$mine")
       [ -n "$c" ] || { echo "Nothing to stop: no Dev Container is running in $PWD"; return 0; }
@@ -91,7 +100,7 @@ dc() {
 | Command | What it does |
 |---|---|
 | `dc` | shows the help |
-| `dc up` | starts the dashboard on http://127.0.0.1:8000. The first time, it creates the container too |
+| `dc up` | starts the dashboard and shows its address, usually http://127.0.0.1:8000. The first time, it creates the container too |
 | `dc stop` | stops the dashboard, keeps the container |
 | `dc stop && dc up` | restarts everything, e.g. after `git pull` or a change to `.env` |
 | `dc down` | stops the dashboard and deletes the container. The project files stay |
@@ -102,11 +111,12 @@ dc() {
 **2. First start**: `dc up`, then `dc cat data-dev/startup.log` for the temporary password of `admin`. Domain and API key as above.
 - Everything the dashboard saves is in `data-dev/`, separate from the `data/` of `./run.sh` and never in git. A `DB_PATH` in `.env` does not count here.
 - If `dc up` stops with an error or the page does not open, the reason is on the screen or in `data-dev/startup.log`. Then `dc stop && dc up` tries again: whatever is missing is installed again.
+- To keep two branches on together, use two folders with different names, each with its own `dc up`: the second one takes the next free ports, such as 8001. Signing in to one signs you out of the other: open the second in a private window. Do not give both the same API key, or they use twice the quota.
 - With Podman, the warnings `SHELL is not supported for OCI image format` are normal: they come from the Dev Container CLI and change nothing.
 
 **3. Changing the interface** (`frontend/`), with the dashboard running:
 ```bash
-dc npm --prefix frontend run dev -- --host 0.0.0.0   # http://127.0.0.1:5173, updates at every save
+dc npm --prefix frontend run dev -- --host 0.0.0.0   # on the second address shown by dc up, updates at every save
 ```
 
 **4. Changing the server** (`backend/`): first stop the program, while the container stays on, then start it in the terminal.

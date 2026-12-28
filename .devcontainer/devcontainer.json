@@ -13,5 +13,6 @@
   "containerEnv": { "BIND_HOST": "0.0.0.0", "DB_PATH": "data-dev/support-tide.db" },
   // in `podman ps` one sees at once which project it belongs to: otherwise the name is made up
   "runArgs": ["--name", "${localWorkspaceFolderBasename}-dev"],
-  "appPort": ["127.0.0.1:8000:8000", "127.0.0.1:5173:5173"]
+  // DC_PORT and DC_UI_PORT are chosen by `dc up` (see the README): several folders can each have their container on
+  "appPort": ["127.0.0.1:${localEnv:DC_PORT:8000}:8000", "127.0.0.1:${localEnv:DC_UI_PORT:5173}:5173"]
 }
