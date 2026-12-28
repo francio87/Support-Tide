@@ -693,7 +693,7 @@ def api_groups():
 @app.post("/api/groups", status_code=201, dependencies=[Depends(_json_write_guard)])
 def api_group_create(body: GroupIn):
     name, ids = _clean_group(body, partial=False)
-    with _conn() as conn:
+    with _conn() as conn, db.transaction(conn):
         try:
             g = db.create_group(conn, name, ids)  # pyright: ignore[reportArgumentType]: not partial, both are there
         except db.GroupNameTaken:
