@@ -22,6 +22,9 @@ COPY --chmod=755 backend/scripts backend/scripts
 COPY --chmod=755 --from=ui /ui/dist frontend/dist
 COPY --chmod=755 LICENSE ./
 RUN install -d -o 1000 -g 1000 data
+# Where a trial image comes from, such as "main 827acdf": the page shows it after the version. Empty in a release
+ARG PREVIEW
+ENV PREVIEW=$PREVIEW
 USER 1000:1000
 WORKDIR /srv/backend
 EXPOSE 8000

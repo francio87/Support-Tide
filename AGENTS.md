@@ -147,6 +147,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **A pull request that changes `release.yml`, `cleanup.yml` or the version gets a rehearsal**: the same jobs on the same machine, because the checks do not run them. The release copies the last image among the trial ones and makes a draft, then deletes it; the cleanup only lists what it would delete. A new step in those files needs its rehearsal too. This is why the release job can write in the repository also from a pull request, but never from a fork.
 - **Servers get an update only with a release**: merging a pull request of Renovate is not enough. After a security fix, make a new version right away.
 - **Two packages on ghcr.io**: `support-tide` only for the releases, never cleaned up; `support-tide-preview` for the tests, `pr-N` and `main`, deleted after 30 days. A release copies the image already tested: it does not build it again.
+- **A trial image shows where it comes from** after the version, such as `0.5.1 main 827acdf` (`PREVIEW`, written by `checks.yml`). The image to release must not: `checks.yml` recognizes it with the same rule as `release.yml`, so whoever changes one changes the other.
 - **The compose files in `docker/` download `support-tide:latest`**, while whoever updates takes them from `main`: a change there must also work with the last released image.
 
 ## Known limits

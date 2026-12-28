@@ -39,6 +39,8 @@ from .logging_setup import apply_logging, setup_logging
 from .freshdesk import PARTIAL, FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, check_key, iso_utc, limiter
 from .sync import KEY_CANNOT_READ, KEY_SEES_PART, first_complete_day, run_sync, sync_agents
 
+# In a trial image also where it comes from, such as "0.5.1 main 827acdf": the checks on GitHub write it in the image
+SHOWN_VERSION = f"{VERSION} {os.getenv('PREVIEW', '')}".strip()
 settings = load_settings()
 setup_logging(settings)
 log = logging.getLogger("app")
@@ -112,7 +114,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         db.set_bots(conn, settings.bot_agent_ids)
         empty = db.get_state(conn, "tickets_updated_since") is None
         auth.prepare_first_admin(conn)
-    log.info("Starting Support Tide %s: domain=%s.freshdesk.com, DB=%s, sync every %ss", VERSION,
+    log.info("Starting Support Tide %s: domain=%s.freshdesk.com, DB=%s, sync every %ss", SHOWN_VERSION,
              settings.domain or "?", settings.db_path, settings.sync_seconds)
     if not settings.configured:
         log.warning("Freshdesk is not configured: enter the domain and API key in the Settings page, or in .env")
@@ -336,7 +338,7 @@ def api_status(request: Request):
         if error and not admin:     # the technical details may contain addresses and names: the page only needs to know that it failed
             error = next((known for known in ("Freshdesk 401", KEY_CANNOT_READ, KEY_SEES_PART) if known in error), "")
         return {
-            "version": VERSION,
+            "version": SHOWN_VERSION,
             "configured": settings.configured,
             "syncing": _syncing,
             "last_sync_at": db.get_state(conn, "last_sync_at"),

@@ -756,6 +756,15 @@ On a server, `latest` in the compose file is the newest version. To stay on anot
 > [!WARNING]
 > An earlier version may not work with the database of a newer one. To go back, stop the dashboard and delete `support-tide.db-wal` and `support-tide.db-shm` from `docker/data`, if they are there. Then put back the [backup](#-backup-and-moving-to-another-computer) made before the update, and start the earlier version.
 
+### Trying the changes not released yet
+
+On a server, write `ghcr.io/francio87/support-tide-preview:main` in the compose file, in place of `ghcr.io/francio87/support-tide:latest`. Then update as usual. This image is made again at every change that enters the project, after the automatic checks. What has changed is at the top of the [CHANGELOG](../CHANGELOG.md).
+
+The page shows which image it is after the version, at the top left: `0.5.1 main 827acdf` has the changes made after 0.5.1, up to commit `827acdf`. On a phone it is in the top-right menu. To try a single pull request, write its number in place of `main`, for example `pr-31`.
+
+- **Make a [backup](#-backup-and-moving-to-another-computer) before every update**: the released version may not work with a database used by a newer one.
+- These images are deleted after 30 days. If the download fails, the dashboard you have keeps working: update again after the next change to the project.
+
 ### Building the image yourself
 
 This is only for those who change the code. It needs 1 GB of free memory and 2 GB of free disk. From the main folder of the project:

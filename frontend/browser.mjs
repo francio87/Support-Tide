@@ -3,6 +3,7 @@
    without saving, and fails if a way of leaving does not ask first. It saves a 0, and fails if the page takes it for an empty field.
    It saves an address for the ticket links, and fails if the links do not open it. It saves a group of agents and edits it, and
    fails if this changes the agents selected or the address.
+   It fails if the page does not show PREVIEW, which says where a trial image comes from, after the version and on the same line.
    At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
@@ -96,6 +97,14 @@ try {
   await type('#repeat', chosen)
   await click('form button')
   await until(`document.querySelector('header nav')`, 'The dashboard did not open after the sign-in')
+
+  const VERSION = `document.querySelector('header .text-lead span')`
+  await until(VERSION, 'The version is missing')
+  const version = await run(`${VERSION}.innerText`)
+  if (version.replace(/^\d+\.\d+\.\d+ ?/, '') !== (process.env.PREVIEW ?? '')) throw new Error(`The page shows "${version}", PREVIEW is "${process.env.PREVIEW ?? ''}"`)
+  const oneLine = await run(`((v, name) => v.getClientRects().length === 1 && v.offsetTop < name.offsetTop + name.offsetHeight)(${VERSION}, document.querySelector('header .text-lead a'))`)
+  if (!oneLine) throw new Error(`"${version}" does not fit on the line of the name`)
+  console.log(`ok      version ${version}`)
 
   for (const [path, text, charts] of PAGES) {
     try {
