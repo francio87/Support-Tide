@@ -316,6 +316,7 @@ def _api_quota(conn) -> dict | None:
         return None
     if not q.get("total"):
         return None
+    q.setdefault("stop", q["reserve"])      # saved before 0.5.2: until the next reading
     now = datetime.now(timezone.utc)
     end = q.get("window_end")
     if end and datetime.fromisoformat(end) <= now:     # window over: the quota is full again
