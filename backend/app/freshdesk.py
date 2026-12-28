@@ -454,16 +454,23 @@ class FreshdeskClient:
 
     def search_tickets(self, query: str) -> tuple[list[dict], int]:
         """Searches tickets (GET /search/tickets). Freshdesk gives at most
-        10 pages of 30 results; returns (results, declared total)."""
+        10 pages of 30 results; returns (results, declared total).
+
+        If a ticket leaves the list between two pages, the others shift and the first of the next page would be lost:
+        the search starts again, twice at most."""
         results: list[dict] = []
-        total = 0
-        for page in range(1, 11):
+        total, page, restarts = 0, 1, 0
+        while page <= 10:
             data = self._get("/search/tickets", {"query": f'"{query}"', "page": page}, dict).json()
-            total = data.get("total", 0)
+            before, total = total, data.get("total", 0)
+            if total < before and restarts < 2:
+                results, total, page, restarts = [], 0, 1, restarts + 1
+                continue
             results.extend(data.get("results", []))
             # rely on the declared total: it includes tickets we cannot see, which can make pages shorter
             if page * SEARCH_PER_PAGE >= total or not data.get("results"):
                 break
+            page += 1
         return results, total
 
     def list_tickets_updated_since(self, since: datetime, stats: bool = False) -> Iterator[dict]:

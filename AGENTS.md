@@ -106,6 +106,7 @@ The app answers two questions: in the morning, who has customers without a reply
 - **The list is by last update**: if a ticket already listed is updated, the others shift and one would be lost silently. Every request starts again from the last `updated_at` seen, never from "page 2".
 - **Deleted and spam tickets** disappear from the list and from the search without any warning. Asked for by number they answer 200 with the previous status and `deleted` or `spam` set to `true`, not 404. This is why `sync_open` checks the open ones every 30 minutes. Their replies answer 200 too. A ticket that does not exist answers 404, and so does an archived one.
 - **A 403 on the replies is about the key**, not the ticket: a ticket is skipped only if in the same cycle another one can be read (`sync_conversations`), or its replies would be missing without anyone knowing. Never seen on a real account.
+- **A ticket merged into another one** keeps only a private note: its messages are in the other one, so they count once.
 - The search returns 300 tickets at most. Those closed and untouched for 120 days are no longer listed.
 - If the API key does not belong to an administrator, `/agents` answers 403: the names come from `/agents/autocomplete`.
 - After a forward with the customer in copy, all the following emails are recorded as private notes.
