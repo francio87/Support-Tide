@@ -27,7 +27,7 @@ export interface Agent { id: number; name: string; email: string | null; active:
   /** open and assigned right now, without the ones pending or waiting on third parties */
   open_tickets: number }
 
-/** GET /api/groups · POST {name, ids} · PUT /{id} {name?} or {ids?} · DELETE /{id} */
+/** GET /api/groups · POST {name, ids} · PUT /{id} {name?, ids?} · DELETE /{id} */
 export interface Group { id: number; name: string; ids: number[] }
 
 export interface ApiQuota {
