@@ -4,6 +4,7 @@ What changes for those who use or install the dashboard, most recent first. The 
 
 ## 0.5.2, not released yet
 
+- **The API quota to keep free can go down to 0**, in Settings and in `.env`, both in working hours and outside them. Before, the page refused less than 40% and 10%, and a lower number in `.env` was raised without a word. How much to keep free depends on the account: with a very high limit, or without other integrations, 40% was wasted. 40% and 10% stay for those who have not chosen, and 90% stays the maximum. **If in `.env` you had written a number lower than these, it now applies**: check that it leaves enough for your other integrations. The help of the two entries says so too.
 - **The time zone is now a list to choose from**, by area, with names people recognize, in the language of the page: "New York, Eastern Time (GMT-5)" instead of `America/New_York`. Before, it was a text field already filled in with the time zone of the browser. To see the others you had to empty it first, and nothing said so. A wrong choice is hard to correct, because after the first update the time zone can no longer be changed. The name is the same once it is locked. What is saved does not change, and in `.env` you still write `America/New_York`. The names of the cities are in English in Italian too, because Chrome does not translate them. Removed: the text field.
 
 ## 0.5.1

@@ -156,6 +156,15 @@ def test_with_a_very_high_reserve_the_import_still_starts(sleeps):
     assert sum(sleeps) < 0.01 and rl._sync_part() == 150
 
 
+@pytest.mark.parametrize("off", [False, True])
+@pytest.mark.parametrize("part, remaining, stops", [(0, 1, False), (0, 0, True), (10, 301, False), (10, 300, True)])
+def test_with_nothing_to_keep_free_only_a_finished_quota_stops_it(off, part, remaining, stops):
+    rl = _off_hours_limiter(remaining, 30, off)
+    rl.reserve_percent, rl.off_hours_percent, rl.sync_percent = 0, 0, part      # the import still leaves its 10%
+    assert rl.snapshot()["reserve"] == 0
+    assert (rl._delay(0.0, datetime.now(timezone.utc))[1] is not None) == stops
+
+
 def test_server_and_import_do_not_replace_each_other_in_the_page():
     conn = db.connect(":memory:")
     server, backfill = RateLimiter(), RateLimiter()
@@ -315,12 +324,13 @@ def test_requests_are_spaced_by_the_per_minute_cap(sleeps):
     assert sleeps == [pytest.approx(1, abs=0.1)]
 
 
-def test_settings_keep_the_minimum_reserve_and_read_every_bot(monkeypatch):
-    monkeypatch.setenv("QUOTA_RESERVE_PERCENT", "10")
-    monkeypatch.setenv("QUOTA_RESERVE_OFF_HOURS", "0")
+@pytest.mark.parametrize("given, used", [("0", 0), ("25", 25), ("-5", 0), ("95", 90)])
+def test_settings_keep_the_chosen_reserve_and_read_every_bot(monkeypatch, given, used):
+    monkeypatch.setenv("QUOTA_RESERVE_PERCENT", given)
+    monkeypatch.setenv("QUOTA_RESERVE_OFF_HOURS", given)
     monkeypatch.setenv("BOT_AGENT_IDS", "1, 2")
     s = get_settings()
-    assert s.quota_reserve_percent == 40 and s.quota_reserve_off_hours == 10 and s.bot_agent_ids == [1, 2]
+    assert s.quota_reserve_percent == used and s.quota_reserve_off_hours == used and s.bot_agent_ids == [1, 2]
 
 
 def test_server_shutdown_interrupts_a_long_wait():
