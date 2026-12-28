@@ -72,7 +72,7 @@ export const it: Messages = {
     already_verified: (p) => `I dati sono già verificati dal ${fmtDate(String(p.since))}: scegli un giorno precedente`,
     import_running: () => "C'è già un import in corso",
     import_not_ours: () => "Questo import non può essere interrotto da qui: è stato avviato da un terminale, oppure l'app è stata riavviata nel frattempo",
-    invalid_timezone: () => 'Fuso orario non riconosciuto: usa il formato Europe/Rome',
+    invalid_timezone: () => "Il server non riconosce questo fuso orario: scegline un altro dall'elenco",
     settings_locked: () => 'Dominio e fuso orario non si possono più cambiare: sono già stati scaricati dei ticket. Per cambiarli, usa un altro database (DB_PATH nel .env)',
     key_rejected: () => 'Freshdesk rifiuta la API key',
     key_not_allowed: () => 'Freshdesk non permette a questa API key di leggere i ticket e le risposte: usa quella di un amministratore',
@@ -767,6 +767,9 @@ export const it: Messages = {
     locked: 'Non si può più cambiare: sono già stati scaricati dei ticket. Per cambiarlo, usa un altro database (DB_PATH nel .env).',
     chooseZone: (fromBrowser: boolean) =>
       `${fromBrowser ? 'Di default viene proposto quello del tuo browser. ' : ''}Impostalo prima del primo aggiornamento: poi non si può più cambiare.`,
+    areas: { Africa: 'Africa', America: 'America', Antarctica: 'Antartide', Arctic: 'Artico', Asia: 'Asia', Australia: 'Australia', Europe: 'Europa',
+      Atlantic: 'Oceano Atlantico', Indian: 'Oceano Indiano', Pacific: 'Oceano Pacifico', other: 'Altro' },
+    zone: (city: string, name: string) => `${city}, ${name.replace(/^Ora /, 'ora ')}`, // the browser writes "Ora orientale USA"
     holidayLists: { italy: 'Italia', us: 'Stati Uniti (federali)', england: 'Inghilterra e Galles', custom: 'Personalizzate (nel Calendario)', none: 'Nessuna' },
     customHolidays: 'Le festività non sono inserite in automatico. Un amministratore deve aggiungerle a mano, ogni anno, nel Calendario.',
     openCalendar: 'Apri il Calendario',

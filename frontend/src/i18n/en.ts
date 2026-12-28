@@ -727,6 +727,10 @@ export const en = {
     locked: 'It can no longer be changed: tickets have already been downloaded. To change it, use another database (DB_PATH in .env).',
     chooseZone: (fromBrowser: boolean) =>
       `${fromBrowser ? "Your browser's time zone is suggested by default. " : ''}Set it before the first update: after that it can no longer be changed.`,
+    /** the first part of the id of a time zone, in the order of the list */
+    areas: { Africa: 'Africa', America: 'America', Antarctica: 'Antarctica', Arctic: 'Arctic', Asia: 'Asia', Atlantic: 'Atlantic Ocean',
+      Australia: 'Australia', Europe: 'Europe', Indian: 'Indian Ocean', Pacific: 'Pacific Ocean', other: 'Other' },
+    zone: (city: string, name: string) => `${city}, ${name}`,
     holidayLists: { italy: 'Italy', us: 'United States (federal)', england: 'England and Wales', custom: 'Custom (in the Calendar)', none: 'None' },
     customHolidays: 'Public holidays are not added automatically. An administrator must add them by hand, every year, in the Calendar.',
     openCalendar: 'Open the Calendar',

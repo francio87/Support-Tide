@@ -17,7 +17,7 @@ const PAGES = [
   ['/waiting', 'Who has waiting customers', 0],
   [`/agent/9001?${PERIOD}`, 'Agent Name 9001', 1],
   ['/calendar', 'January', 0],
-  ['/settings', 'FRESHDESK_API_KEY', 0],
+  ['/settings', 'Rome, Central European Time (GMT+', 0], // the time zone by name, locked because there are tickets
   ['/users', '(you)', 0],
   ['/account', 'New password', 0],
 ]

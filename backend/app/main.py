@@ -890,7 +890,7 @@ def api_settings_save(body: SettingsIn):
     global settings
     changes = body.model_dump(exclude_unset=True)
     if changes.get("TIMEZONE") is not None and changes["TIMEZONE"] not in available_timezones():
-        raise ApiError(422, "invalid_timezone", "Unknown time zone: write it like Europe/Rome")
+        raise ApiError(422, "invalid_timezone", "The server does not know this time zone: choose another one from the list")
     given = {name: changes[name] for name in ("FRESHDESK_DOMAIN", "FRESHDESK_API_KEY") if changes.get(name)}
     if given:   # tried before saving, and before the locks: Freshdesk may take seconds to answer
         new = _with_connection(given)

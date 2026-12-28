@@ -2,6 +2,10 @@
 
 What changes for those who use or install the dashboard, most recent first. The rules of the code, the choices already made and the known limits are in [AGENTS.md](AGENTS.md).
 
+## 0.5.2, not released yet
+
+- **The time zone is now a list to choose from**, by area, with names people recognize, in the language of the page: "New York, Eastern Time (GMT-5)" instead of `America/New_York`. Before, it was a text field already filled in with the time zone of the browser. To see the others you had to empty it first, and nothing said so. A wrong choice is hard to correct, because after the first update the time zone can no longer be changed. The name is the same once it is locked. What is saved does not change, and in `.env` you still write `America/New_York`. The names of the cities are in English in Italian too, because Chrome does not translate them. Removed: the text field.
+
 ## 0.5.1
 
 ### Breaking changes

@@ -320,7 +320,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 To try it on your own computer, follow the [quick start in the README](../README.md#-quick-start). For a team, see [Installing on a server](#-installing-on-a-server). Then:
 
 1. **Sign in as `admin`** with the temporary password shown in the server console (or the one in `ADMIN_PASSWORD`, if you set it), and choose your own. Until you do, every restart generates a new one: if you lose it, just restart (on a server: `docker compose restart app`).
-2. In **Settings**, in the top-right menu, **check the time zone** before anything else. The page suggests the one of your browser; without a choice it is `Europe/Rome`. It decides which day each message belongs to, and **it can no longer be changed once tickets have been downloaded**.
+2. In **Settings**, in the top-right menu, **check the time zone** before anything else. The page suggests the one of your browser: if you need another one, choose it from the list. Without a choice it is that of Rome. It decides which day each message belongs to, and **it can no longer be changed once tickets have been downloaded**.
 3. **[Connect Freshdesk](#-connecting-freshdesk)**, on the same page. The first update starts as soon as you save.
 4. **[Exclude the bots](#-bots)**, if an account replies automatically.
 5. **[Import the history](#-importing-history)**: without it, the data starts from the day of the first update.
@@ -510,7 +510,7 @@ As soon as you change something, a bar at the bottom says how many changes there
 | **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 40 to 90 |
 | **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 10 to 90 |
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use. For the two parts to keep free, and for the [nightly check](#the-nightly-check), which is done outside these hours. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
-| **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
+| **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | all of them, by area and city, with the difference from Greenwich as of today. On a new installation the page suggests that of your browser. Without a choice, Rome. In `.env`: the technical name, such as `America/New_York` or `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
 | **Public holidays**<br>`HOLIDAYS` | the days closed every year: those of Italy, of the United States (federal), of England and Wales, **Custom** = to [mark by hand](#-calendar-exceptions), or **None**, if you never close for one. They apply to past years too | Italy. In `.env`: `italy`, `us`, `england`, `custom` or `none` |
 | **Log detail**<br>`LOG_LEVEL` | `DEBUG`, `INFO` or `WARNING`. `DEBUG` also shows every request | `INFO` |
