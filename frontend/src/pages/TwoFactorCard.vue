@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { api } from '@/api/client'
 import type { TotpKey } from '@/api/types'
 import BaseCard from '@/components/BaseCard.vue'
+import FormRow from '@/components/FormRow.vue'
 import { useAction } from '@/composables/useAction'
 import { loadMe, me } from '@/composables/useSession'
 import { t } from '@/i18n'
@@ -59,46 +60,55 @@ function saved() {
       <ul class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-control bg-fill px-4 py-3 font-mono select-all max-sm:grid-cols-1">
         <li v-for="c in recovery" :key="c">{{ c }}</li>
       </ul>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
         <button type="button" class="btn" @click="copy">{{ copied ? t.auth.twoFactor.copied : t.auth.twoFactor.copy }}</button>
         <a class="btn" :download="t.auth.twoFactor.fileName" :href="`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`">{{ t.auth.twoFactor.download }}</a>
         <button type="button" class="btn btn-primary" @click="saved">{{ t.auth.twoFactor.saved }}</button>
       </div>
     </div>
 
-    <form v-else-if="step === 'scan' && key" class="flex flex-col gap-4" @submit.prevent="confirmCode">
-      <p>{{ t.auth.twoFactor.scan }}</p>
-      <img :src="qr!" :alt="t.auth.twoFactor.qr" class="size-48 rounded-control bg-white" />
-      <p class="text-caption text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
-        {{ t.auth.twoFactor.onPhone }} <a class="link" :href="key.uri">{{ t.auth.twoFactor.openApp }}</a>.</p>
-      <label class="flex flex-col gap-1.5">{{ t.auth.twoFactor.typeCode }}
-        <input v-model="code" class="field" autocomplete="one-time-code" inputmode="numeric" required maxlength="7" v-focus /></label>
-      <div class="flex gap-2">
+    <form v-else-if="step === 'scan' && key" class="@container" @submit.prevent="confirmCode">
+      <div>
+        <FormRow name="totp-key" group :label="t.auth.twoFactor.scan">
+          <template #under><p class="mt-0.5 max-w-2xl text-caption text-ink-2">{{ t.auth.twoFactor.typeKey }} <code class="font-semibold text-ink wrap-anywhere select-all">{{ key.secret }}</code><br />
+            {{ t.auth.twoFactor.onPhone }} <a class="link" :href="key.uri">{{ t.auth.twoFactor.openApp }}</a>.</p></template>
+          <img :src="qr!" :alt="t.auth.twoFactor.qr" class="size-48 rounded-control bg-white" />
+        </FormRow>
+        <FormRow name="totp-code" :label="t.auth.twoFactor.typeCode">
+          <input id="totp-code" v-model="code" class="field w-full" autocomplete="one-time-code" inputmode="numeric" required maxlength="7" v-focus /></FormRow>
+      </div>
+      <div class="mt-4 flex justify-end gap-3 border-t border-line pt-4">
+        <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
         <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.turnOn }}</button>
-        <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
       </div>
     </form>
 
-    <form v-else-if="step === 'disable'" class="flex flex-col gap-4" @submit.prevent="disable">
-      <label class="flex flex-col gap-1.5">{{ t.auth.password }}
-        <input v-model="password" type="password" class="field" autocomplete="current-password" required maxlength="128" /></label>
-      <label class="flex flex-col gap-1.5">{{ t.auth.twoFactor.anyCode }}
-        <input v-model="code" class="field" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="40" /></label>
-      <div class="flex gap-2">
+    <form v-else-if="step === 'disable'" class="@container" @submit.prevent="disable">
+      <div>
+        <FormRow name="totp-password" :label="t.auth.password">
+          <input id="totp-password" v-model="password" type="password" class="field w-full" autocomplete="current-password" required maxlength="128" /></FormRow>
+        <FormRow name="totp-code" :label="t.auth.twoFactor.anyCode">
+          <input id="totp-code" v-model="code" class="field w-full" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="40" /></FormRow>
+      </div>
+      <div class="mt-4 flex justify-end gap-3 border-t border-line pt-4">
+        <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
         <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.turnOff }}</button>
-        <button type="button" class="btn" @click="go('start')">{{ t.auth.twoFactor.cancel }}</button>
       </div>
     </form>
 
-    <div v-else-if="me?.totp" class="flex flex-col items-start gap-4">
-      <p><b class="font-semibold">{{ t.auth.twoFactor.on }}</b> {{ t.auth.twoFactor.codesLeft(me.recovery_codes) }}</p>
-      <button type="button" class="btn" @click="go('disable')">{{ t.auth.twoFactor.turnOff }}</button>
+    <div v-else-if="me?.totp" class="@container">
+      <FormRow name="totp" group :label="t.auth.twoFactor.on" :help="t.auth.twoFactor.codesLeft(me.recovery_codes)">
+        <div class="flex justify-end"><button type="button" class="btn" @click="go('disable')">{{ t.auth.twoFactor.turnOff }}</button></div>
+      </FormRow>
     </div>
 
-    <form v-else class="flex flex-col gap-4" @submit.prevent="start">
-      <label class="flex flex-col gap-1.5">{{ t.auth.twoFactor.confirmPassword }}
-        <input v-model="password" type="password" class="field" autocomplete="current-password" required maxlength="128" /></label>
-      <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.next }}</button>
+    <form v-else class="@container" @submit.prevent="start">
+      <FormRow name="totp" group :label="t.auth.twoFactor.off" :help="t.auth.twoFactor.confirmPassword">
+        <div class="flex gap-2">
+          <input v-model="password" type="password" class="field w-full min-w-0" :placeholder="t.auth.password" :aria-label="t.auth.password" autocomplete="current-password" required maxlength="128" />
+          <button class="btn btn-primary" :disabled="busy">{{ t.auth.twoFactor.next }}</button>
+        </div>
+      </FormRow>
     </form>
 
     <p v-if="error" class="mt-4 rounded-control bg-danger-bg px-3 py-2 text-danger-ink" role="alert">{{ error }}</p>

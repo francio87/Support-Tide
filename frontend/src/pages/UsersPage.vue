@@ -97,8 +97,9 @@ function destroy(u: User) {
         </template>
         <template #last="{ row: u }">{{ lastLogin(u) }}</template>
         <template #actions="{ row: u }">
-          <RouterLink v-if="u.id === me?.id" to="/account" class="link">{{ t.pages.account }}</RouterLink>
-          <span v-else class="flex gap-1">
+          <!-- the arrow means "opens a page", as next to the agents. The negative margin puts the first icon under the title of the column -->
+          <RouterLink v-if="u.id === me?.id" to="/account" class="icon-btn -ml-1.5 w-auto gap-0.5 px-1.5" :aria-label="t.pages.account" :data-tip="t.pages.account"><AppIcon name="user" /><AppIcon name="arrow" :size="12" /></RouterLink>
+          <span v-else class="-ml-1.5 flex gap-1">
             <button type="button" class="icon-btn" :aria-label="t.users.resetFor(u.name)" :data-tip="t.users.reset" @click="renew(u)"><AppIcon name="key" /></button>
             <button v-if="u.totp" type="button" class="icon-btn" :aria-label="t.users.removeTotpFor(u.name)" :data-tip="t.users.removeTotp" @click="dropTotp(u)"><AppIcon name="shield" /></button>
             <button type="button" class="icon-btn" :aria-label="t.users.removeUser(u.name)" :data-tip="t.users.remove" @click="destroy(u)"><AppIcon name="trash" /></button>

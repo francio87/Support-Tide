@@ -87,7 +87,7 @@ You do not need to reload: the server asks Freshdesk for news about every minute
 
 ## 🔑 My account and 2FA
 
-**My account**, in the top-right menu, is where you change your password. Afterwards, other browsers need to sign in again.
+**My account**, in the top-right menu, is where you change your password. Afterwards, other browsers need to sign in again. On a wide screen the column on the left goes from there to the other pages about the server, for administrators.
 
 ### Two-step verification (2FA)
 
@@ -482,7 +482,7 @@ In **Settings**, enter:
 
 Press **Check**, the icon next to the key: it tries domain and key with Freshdesk. Green, they work, and the agents it finds are listed below, so you can already tick the [bots](#-bots). Red, they do not, and the reason is under the field. It saves nothing. With a key already saved, leave the field empty: it says whether that one still works, and reads the agents again.
 
-Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search. Otherwise nothing is saved, and the reason is next to the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
+Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search. Otherwise nothing is saved, and the reason is in the bar with the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
 
 - 🔒 **It only reads.** Any request to Freshdesk other than a read is blocked before it leaves.
 - 👑 **Whose key?** Best that of a Freshdesk administrator: only they can read the full list of agents. With another key the names are searched by the email domain of the key's owner; if some are still shown as "Agent 123", add **Terms to search for agents** in Settings.
@@ -490,7 +490,9 @@ Then press **Save**: the agents appear in every page and the first update starts
 
 ## 🧩 Settings
 
-In the top-right menu, only for administrators. Changes apply immediately, without a restart; an import already running finishes with the previous ones.
+In the top-right menu, only for administrators. On a wide screen the column on the left shows which part of the page you are in, and a click goes to another one.
+
+As soon as you change something, a bar at the bottom says how many changes there are to save: **Save** applies them immediately, without a restart, and **Discard changes** goes back. If you leave the page before saving, it asks you to confirm. An import already running finishes with the previous settings.
 
 | Setting | What it does | Default and limits |
 |---|---|---|
@@ -499,10 +501,10 @@ In the top-right menu, only for administrators. Changes apply immediately, witho
 | **Address for ticket links**<br>`TICKET_BASE_URL` | only if your helpdesk has its own domain, e.g. `https://helpdesk.mycompany.com` | empty = the Freshdesk one |
 | **Accounts that reply automatically**<br>`BOT_AGENT_IDS` | the [bots](#-bots) to exclude, ticked by name. **Refresh agents** reads the list again, e.g. for a new colleague: by itself it happens every hour | none. The names appear after **Check** or the first update |
 | **Terms to search for agents**<br>`AGENT_SEARCH_TERMS` | parts of names or emails, separated by commas, to find agents still shown as "Agent 123" | empty. At least 2 letters each |
-| **Seconds between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news | 60. From 30 to 3600 |
-| **Maximum requests per minute**<br>`MAX_REQUESTS_PER_MINUTE` | leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
-| **Hourly quota to keep free, in %**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike. | 40. From 40 to 90 |
-| **Quota to keep free outside working hours, in %**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10. From 10 to 90 |
+| **Time between updates**<br>`SYNC_SECONDS` | how often to ask Freshdesk for news, in seconds | 60. From 30 to 3600 |
+| **Maximum number of requests**<br>`MAX_REQUESTS_PER_MINUTE` | per minute: leaves room for other integrations. During an import, the import and the updates share it | 120. From 1 to 1000 |
+| **Hourly quota to keep free**<br>`QUOTA_RESERVE_PERCENT` | the part of the [API quota](#-api-quota) the dashboard does not touch, updates and imports alike | 40%. From 40 to 90 |
+| **Quota to keep free outside working hours**<br>`QUOTA_RESERVE_OFF_HOURS` | the part kept free outside the **Working hours** and on non-working days | 10%. From 10 to 90 |
 | **Working hours**<br>`WORK_HOURS` | when the other integrations are in use: only for the two parts to keep free. Averages and waits count whole days | 7 to 20. In `.env`: `7-20`, `0-24` = always open, `22-6` = until the next morning, which belongs to the day the shift starts |
 | **Time zone**<br>`TIMEZONE` | decides which day and hour each message belongs to, for everyone who looks. Locked after the first ticket | on a new installation the page suggests that of your browser. Without a choice, `Europe/Rome` |
 | **Working days**<br>`WORKDAYS` | the days of the week you work, from one to all seven. They apply to past periods too | Monday to Friday. In `.env`: `mon,tue,wed,thu,fri` |
@@ -614,7 +616,7 @@ Freshdesk allows a certain number of requests per hour, **shared with all your o
 - An import stops a little before, and leaves another 10% of the quota to the updates: while it waits for the next hour, today's data keeps arriving. Meanwhile the updates read only the tickets changed today; the import reads the others.
 - Outside the **Working hours** of the Settings, and on non-working days, there is a second value, 10% if not changed. If it is lower than the first, the part to keep free goes down to it during the hour: requests not used by the end of the hour would be lost.
 - If Freshdesk changes the limit, for example from hours to minutes, the dashboard reads it from the answers and adapts; administrators see a notice. The same goes for the lower limits some requests can have.
-- To use less, raise **Seconds between updates** or the two parts to keep free.
+- To use less, raise **Time between updates** or the two parts to keep free.
 
 ## 🤖 Bots
 
