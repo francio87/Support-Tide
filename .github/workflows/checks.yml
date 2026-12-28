@@ -82,6 +82,8 @@ jobs:
       packages: write  # GitHub reduces it to read for pull requests from forks
     outputs:
       digest: ${{ steps.publish.outputs.digest }}
+    env:
+      TAG: ${{ github.event.pull_request && format('pr-{0}', github.event.pull_request.number) || 'main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +96,19 @@ jobs:
       - name: Date the files in the image with the commit
         # In a pull request this is GitHub's trial merge with main: it is the code being tested, and a new run finds the same one
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Choose what the image shows after the version
+        # Not in the image to release, which is copied as it is: this is the same rule as in release.yml
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}  # the one people see in the pull request, not the trial merge
+        run: |
+          preview="$TAG ${COMMIT:0:7}"
+          version=$(PYTHONPATH=backend python3 -c 'import app; print(app.VERSION)')
+          if [ "$TAG" = main ] && grep -qxF "## $version" CHANGELOG.md; then
+            tag=$(git ls-remote origin "refs/tags/v$version")
+            [ -n "$tag" ] || preview=
+          fi
+          echo "PREVIEW=$preview" | tee -a "$GITHUB_ENV"
 
       - name: Prepare docker/.env and check the compose files with a proxy
         working-directory: docker
@@ -110,7 +125,7 @@ jobs:
         run: |
           for arch in arm64 amd64; do  # amd64 last: the next step opens it
             export DOCKER_DEFAULT_PLATFORM="linux/$arch"  # or Compose would refuse the arm64 image
-            docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/support-tide:latest \
+            docker buildx build .. --platform "linux/$arch" --tag ghcr.io/francio87/support-tide:latest --build-arg PREVIEW \
               --provenance=false --sbom=false --output type=docker,rewrite-timestamp=true \
               --metadata-file "$RUNNER_TEMP/$arch.json"
             mkdir data  # created by Docker it would belong to root
@@ -140,7 +155,7 @@ jobs:
 
       - name: Build the image again without cache, it must be identical
         run: |
-          docker buildx build . --platform linux/amd64 --no-cache \
+          docker buildx build . --platform linux/amd64 --no-cache --build-arg PREVIEW \
             --provenance=false --sbom=false --output type=docker,dest=/dev/null,rewrite-timestamp=true \
             --metadata-file "$RUNNER_TEMP/again.json"
           first=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/amd64.json")
@@ -154,11 +169,10 @@ jobs:
         if: ${{ !github.event.pull_request.head.repo.fork }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.pull_request && format('pr-{0}', github.event.pull_request.number) || 'main' }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           # Same builder, same cache: these are the layers tested above
-          docker buildx build . --platform linux/amd64,linux/arm64 --tag "ghcr.io/francio87/support-tide-preview:$TAG" \
+          docker buildx build . --platform linux/amd64,linux/arm64 --tag "ghcr.io/francio87/support-tide-preview:$TAG" --build-arg PREVIEW \
             --provenance=false --sbom=false --output type=registry,rewrite-timestamp=true \
             --metadata-file "$RUNNER_TEMP/published.json"
           echo "digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/published.json")" >> "$GITHUB_OUTPUT"
