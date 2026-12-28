@@ -1,8 +1,8 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
    Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left. It changes one
    without saving, and fails if a way of leaving does not ask first. It saves a 0, and fails if the page takes it for an empty field.
-   without saving, and fails if a way of leaving does not ask first. It saves an address for the ticket links, and fails if
-   the links do not open it.
+   It saves an address for the ticket links, and fails if the links do not open it. It saves a group of agents and edits it, and
+   fails if this changes the agents selected or the address.
    At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
@@ -175,9 +175,31 @@ try {
   await until(`document.querySelector('main a[href^="https://helpdesk.example.com/a/tickets/"]')`, 'The links to the tickets do not open the address saved')
   console.log('ok      address for ticket links')
 
-  // every theme of the picker must be applied at once, with colors of its own, and the chart must not be blank
   await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)
   await until(`document.querySelector('main canvas')`, 'The chart is missing')
+
+  // the pencil of a group changes its name and its agents together, not what is selected
+  const TICKED = `document.querySelectorAll('aside li [type=checkbox]:checked').length`
+  await click('aside li input')
+  await click('aside section .link')
+  await until(`document.activeElement.matches('aside form input')`, 'Save selection did not open its form')
+  await send('Input.insertText', { text: 'First name' })
+  await click('aside form .btn-primary')
+  await until(`document.querySelector('[aria-label="Edit First name"]')`, 'The new group is missing, or it has no Edit button')
+  const STATE = `localStorage['support-tide.selectedAgents'] + location.hash`
+  const before = await run(STATE)
+  await click('[aria-label="Edit First name"]')
+  await until(`document.activeElement.matches('aside form input') && ${TICKED} === 1`, 'Edit did not open the group with its agent')
+  await send('Input.insertText', { text: 'Second name' })
+  await click('aside li [type=checkbox]:not(:checked)')
+  await until(`${TICKED} === 2`, 'The agent was not added to the group')
+  await click('aside form .btn-primary')
+  await until(`!document.querySelector('aside form') && ${TICKED} === 1`, 'The group was not edited, or the list does not show the selection again')
+  const group = await run(`fetch('api/groups').then((r) => r.json()).then(([g]) => g.name + ', agents: ' + g.ids.length)`)
+  if (group !== 'Second name, agents: 2' || await run(STATE) !== before) throw new Error(`After editing a group: ${group}. Selection and address were ${before}, now ${await run(STATE)}`)
+  console.log('ok      a group saved and edited')
+
+  // every theme of the picker must be applied at once, with colors of its own, and the chart must not be blank
   const seen = new Set()
   const themes = await run(`document.querySelectorAll('#theme-menu fieldset input').length`)
   for (let i = 0; i < themes; i++) {

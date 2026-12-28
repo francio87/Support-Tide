@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { WaitingTicket } from '@/api/types'
+import type { Agent, WaitingTicket } from '@/api/types'
 import { MESSAGES } from '@/i18n'
 import { dayOf, fmtTime, timezone } from './format'
-import { selectedGroups } from './groups'
+import { findAgents, selectedGroups } from './groups'
 import { esc, tooltipHtml } from './html'
 import { assignSlots } from './slots'
 import { countByDue, filterWaiting, waitingByAgent, type WaitingFilters } from './waiting'
@@ -54,6 +54,14 @@ it('recognizes the selected groups, also together or with other agents added', (
   expect(selectedGroups([b, { ...a, ids: [3, 4] }, { ...c, ids: [4, 5] }], [1, 2, 3, 4, 5]).groups).toEqual([b, { ...c, ids: [4, 5] }]) // 3 and 4 are already in the other two
   expect(selectedGroups(groups, [1])).toEqual({ groups: [], others: 1 })
   expect(selectedGroups([b], [1, 2], [1, 2, 9])).toEqual({ groups: [b], others: 0 }) // 3 is now a bot
+})
+
+it('finds agents by name or email, with those of the group or of the selection first', () => {
+  const agents = [{ id: 1, name: 'Anna', email: 'support@example.com' }, { id: 2, name: 'Bruno', email: null }, { id: 3, name: 'Carla', email: null }] as Agent[]
+  const ids = (text: string) => findAgents(agents, text, [3]).map((a) => a.id)
+  expect(ids('')).toEqual([3, 1, 2])
+  expect(ids(' SUPPORT ')).toEqual([1])
+  expect(ids('zzz')).toEqual([])
 })
 
 it('tooltips let no HTML through from names and subjects', () => {
