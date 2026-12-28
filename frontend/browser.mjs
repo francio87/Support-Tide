@@ -153,7 +153,7 @@ try {
   await until(`document.querySelector('main canvas')`, 'The chart is missing')
 
   // the pencil of a group changes its name and its agents together, not what is selected
-  const TICKED = `document.querySelectorAll('aside form [type=checkbox]:checked').length`
+  const TICKED = `document.querySelectorAll('aside li [type=checkbox]:checked').length`
   await click('aside li input')
   await click('aside section .link')
   await until(`document.activeElement.matches('aside form input')`, 'Save selection did not open its form')
@@ -165,9 +165,10 @@ try {
   await click('[aria-label="Edit First name"]')
   await until(`document.activeElement.matches('aside form input') && ${TICKED} === 1`, 'Edit did not open the group with its agent')
   await send('Input.insertText', { text: 'Second name' })
-  await click('aside form [type=checkbox]:not(:checked)')
+  await click('aside li [type=checkbox]:not(:checked)')
+  await until(`${TICKED} === 2`, 'The agent was not added to the group')
   await click('aside form .btn-primary')
-  await until(`!document.querySelector('aside form')`, 'The group was not edited')
+  await until(`!document.querySelector('aside form') && ${TICKED} === 1`, 'The group was not edited, or the list does not show the selection again')
   const group = await run(`fetch('api/groups').then((r) => r.json()).then(([g]) => g.name + ', agents: ' + g.ids.length)`)
   if (group !== 'Second name, agents: 2' || await run(STATE) !== before) throw new Error(`After editing a group: ${group}. Selection and address were ${before}, now ${await run(STATE)}`)
   console.log('ok      a group saved and edited')

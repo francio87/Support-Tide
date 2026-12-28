@@ -567,6 +567,8 @@ export const en = {
       selectFirst: 'Select some agents first',
       name: 'Group name',
       newName: 'Name of the new group',
+      editTitle: 'Edit group',
+      tick: 'Tick the agents you want in the group.',
       chooseOne: 'Choose at least one agent.',
       missing: (n: number) => `${count(n, 'agent', 'agents')} of this group ${n === 1 ? 'is' : 'are'} no longer in the list. If you save, the group will contain only the agents ticked here.`,
       save: 'Save',

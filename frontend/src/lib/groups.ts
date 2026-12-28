@@ -8,6 +8,9 @@ export function findAgents(agents: Agent[], text: string, first: number[]): Agen
     .sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)))
 }
 
+/** Those still in the list, once it is loaded: an agent who is gone, or is now a bot, cannot be chosen. */
+export const inList = (ids: number[], agents: Agent[]) => (agents.length ? ids.filter((id) => agents.some((a) => a.id === id)) : ids)
+
 /** The groups with all of their agents among the selected ones, and how many others there are besides them. A group already covered by
     others is not repeated. known: the agents in the list; anyone gone, or now a bot, cannot be selected and does not count. */
 export function selectedGroups<G extends { name: string; ids: number[] }>(groups: G[], selected: number[], known?: number[]): { groups: G[]; others: number } {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Saved groups: one click selects their agents. Stored in the local database, never on Freshdesk. */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useDeleteGroup, useGroups, useSaveGroup } from '@/api/queries'
 import { errors } from '@/api/queryClient'
 import type { Agent, Group } from '@/api/types'
@@ -9,12 +9,15 @@ import { pinned, selected, setSelected } from '@/composables/useSelection'
 import { isAdmin } from '@/composables/useSession'
 import { t } from '@/i18n'
 import { locale } from '@/i18n/language'
-import { findAgents } from '@/lib/groups'
+import { inList } from '@/lib/groups'
 import { MAX_SELECTED } from '@/lib/slots'
 import AppIcon from './AppIcon.vue'
-import SearchField from './SearchField.vue'
 
 const props = defineProps<{ agents: Agent[] }>()
+/** null = closed, "new" = save the selection, a group = edit it, as it was on opening: the list can refresh meanwhile */
+const editing = defineModel<Group | 'new' | null>('editing', { required: true })
+/** The agents of the group being edited: they are ticked in the list of the sidebar, in place of the selection. */
+const ticked = defineModel<number[]>('ticked', { required: true })
 const { data: groups } = useGroups()
 const save = useSaveGroup()
 const remove = useDeleteGroup()
@@ -34,11 +37,9 @@ function add(ids: number[], e: MouseEvent) {
 }
 
 const names = computed(() => new Map(props.agents.map((a) => [a.id, a.name])))
-/** Once the list is loaded, ignore agents that are no longer in it, such as those now marked as bots. */
-const known = (ids: number[]) => ids.filter((id) => !names.value.size || names.value.has(id))
 const rows = computed(() => (groups.value ?? [])
   .map((g) => {
-    const ids = known(g.ids).slice(0, MAX_SELECTED)
+    const ids = inList(g.ids, props.agents).slice(0, MAX_SELECTED)
     return {
       group: g, ids,
       members: ids.map((id) => names.value.get(id) ?? `Agent ${id}`).join(', ') || t.sidebar.groups.noAgents,
@@ -49,17 +50,11 @@ const rows = computed(() => (groups.value ?? [])
   })
   .sort((a, b) => a.group.name.localeCompare(b.group.name, locale, { sensitivity: 'base' })))
 
-/** null = closed, "new" = save the selection, a group = edit it, as it was on opening: the list can refresh meanwhile */
-const editing = ref<Group | 'new' | null>(null)
 const name = ref('')
-const ticked = ref<number[]>([])
-const search = ref('')
+const group = computed(() => (editing.value === 'new' ? null : editing.value))
 /** Only agents one can see: those no longer in the list leave the group, and the form says so. */
-const chosen = computed(() => known(ticked.value))
-const original = computed(() => (editing.value && editing.value !== 'new' ? editing.value.ids : []))
-const missing = computed(() => original.value.length - known(original.value).length)
-const full = computed(() => chosen.value.length >= MAX_SELECTED)
-const shown = computed(() => findAgents(props.agents, search.value, original.value))
+const chosen = computed(() => inList(ticked.value, props.agents))
+const missing = computed(() => (group.value ? group.value.ids.length - inList(group.value.ids, props.agents).length : 0))
 const input = ref<HTMLInputElement>()
 let opener: HTMLElement
 async function open(target: Group | 'new', e: MouseEvent) {
@@ -68,19 +63,19 @@ async function open(target: Group | 'new', e: MouseEvent) {
   remove.reset()
   editing.value = target
   name.value = target === 'new' ? '' : target.name
-  ticked.value = [...original.value]
-  search.value = ''
+  ticked.value = target === 'new' ? [] : target.ids
   await nextTick()
   input.value?.focus()
   input.value?.select()
 }
-async function close() {
+const close = () => { editing.value = null }
+watch(editing, async (now) => {
+  if (now) return
   save.reset()
   delete errors.write
-  editing.value = null
   await nextTick()
   opener.focus() // or keyboard users would start again from the top
-}
+})
 function submit() {
   const text = name.value.trim()
   const target = editing.value
@@ -90,7 +85,7 @@ function submit() {
     const newName = text === target.name ? undefined : text
     const ids = chosen.value.length === target.ids.length && chosen.value.every((id) => target.ids.includes(id)) ? undefined : chosen.value
     if (newName || ids) save.mutate({ id: target.id, name: newName, ids }, { onSuccess: close })
-    else void close()
+    else close()
   } else {
     if (!selected.value.length) return
     const same = groups.value?.find((g) => g.name.toLowerCase() === text.toLowerCase())
@@ -104,40 +99,26 @@ function destroy(g: Group) {
 </script>
 
 <template>
-  <section :aria-label="t.sidebar.groups.title">
+  <!-- while editing it stays in sight: the agents to tick are below, and may be many -->
+  <section :aria-label="t.sidebar.groups.title" :class="{ 'sticky -top-5 z-10 -mx-2 rounded-control border border-line bg-surface p-2': group }">
     <div class="mb-1.5 flex items-baseline justify-between">
-      <h3 class="text-caption font-medium text-ink-2">{{ t.sidebar.groups.title }}</h3>
-      <button v-if="isAdmin" type="button" class="link text-caption" :disabled="!selected.length"
+      <h3 class="text-caption font-medium text-ink-2">{{ group ? t.sidebar.groups.editTitle : t.sidebar.groups.title }}</h3>
+      <button v-if="isAdmin && !group" type="button" class="link text-caption" :disabled="!selected.length"
         :title="selected.length ? t.sidebar.groups.saveTitle : t.sidebar.groups.selectFirst" @click="open('new', $event)">{{ t.sidebar.groups.saveSelection }}</button>
     </div>
-    <form v-if="editing" class="mb-2 flex flex-col gap-2" @submit.prevent="submit" @keydown.esc.stop.prevent="close">
+    <form v-if="editing" class="flex flex-col gap-2" :class="{ 'mb-2': !group }" @submit.prevent="submit">
       <input ref="input" v-model="name" class="field w-full" maxlength="40" required :placeholder="t.sidebar.groups.name"
         :aria-label="editing === 'new' ? t.sidebar.groups.newName : t.sidebar.groups.name" />
-      <!-- until the agents have loaded only the name can be changed -->
-      <template v-if="editing !== 'new' && agents.length">
-        <!-- a search only when the agents are more than a group can hold. Enter there must not save -->
-        <SearchField v-if="agents.length > MAX_SELECTED" v-model="search" :placeholder="t.sidebar.search" :label="t.sidebar.searchLabel" @keydown.enter.prevent />
-        <!-- checkboxes without the colors of the charts: these are not the agents selected -->
-        <div role="group" :aria-label="t.sidebar.title" class="max-h-56 overflow-y-auto rounded-control border border-line p-1">
-          <label v-for="a in shown" :key="a.id" :title="a.email ?? undefined"
-            class="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-fill has-checked:font-medium has-disabled:cursor-not-allowed has-disabled:opacity-45">
-            <input v-model="ticked" type="checkbox" :value="a.id" :disabled="full && !chosen.includes(a.id)" class="size-4 shrink-0 accent-ink" /><span class="truncate">{{ a.name }}</span></label>
-          <p v-if="!shown.length" class="px-2 py-1.5 text-ink-2">{{ t.sidebar.noResults }}</p>
-        </div>
-        <div class="flex justify-between gap-3 text-caption text-ink-2">
-          <p aria-live="polite">{{ full ? t.sidebar.full : chosen.length ? t.sidebar.addMore : t.sidebar.groups.chooseOne }}</p>
-          <span class="tabular-nums">{{ chosen.length }}/{{ MAX_SELECTED }}</span>
-        </div>
-        <p v-if="missing" class="text-caption">{{ t.sidebar.groups.missing(missing) }}</p>
-      </template>
+      <p v-if="missing" class="text-caption">{{ t.sidebar.groups.missing(missing) }}</p>
       <div class="flex gap-2">
-        <button class="btn btn-primary" :disabled="editing !== 'new' && !chosen.length">{{ t.sidebar.groups.save }}</button>
+        <button class="btn btn-primary" :disabled="!!group && !chosen.length">{{ t.sidebar.groups.save }}</button>
         <button type="button" class="btn" @click="close">{{ t.sidebar.groups.cancel }}</button>
       </div>
     </form>
     <!-- here too: on narrow screens the banner stays behind the panel -->
     <p v-if="save.error.value ?? remove.error.value" class="mb-2 text-caption text-danger-ink" role="alert">{{ (save.error.value ?? remove.error.value)?.message }}</p>
-    <ul v-if="rows.length" class="-mx-2">
+    <!-- hidden while editing one, next to the agents to tick, but still there: the focus goes back to its pencil -->
+    <ul v-if="rows.length" v-show="!group" class="-mx-2">
       <li v-for="{ group: g, ids, members, active, exact } in rows" :key="g.id" class="group/row flex items-center rounded-control pr-1 hover:bg-fill" :class="{ 'bg-fill': active }">
         <button type="button" class="flex min-w-0 flex-1 items-baseline gap-2 rounded-control px-2 py-1.5 text-left" :aria-pressed="active" :title="members" @click="pick(ids, exact)">
           <span class="truncate" :class="{ 'font-semibold': active }">{{ g.name }}</span>

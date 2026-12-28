@@ -608,6 +608,8 @@ export const it: Messages = {
       selectFirst: 'Seleziona prima degli operatori',
       name: 'Nome del gruppo',
       newName: 'Nome del nuovo gruppo',
+      editTitle: 'Modifica gruppo',
+      tick: 'Spunta gli operatori che vuoi nel gruppo.',
       chooseOne: 'Scegli almeno un operatore.',
       missing: (n: number) => `${count(n, 'operatore', 'operatori')} di questo gruppo non ${n === 1 ? 'è' : 'sono'} più in elenco. Se salvi, nel gruppo restano solo gli operatori con la spunta.`,
       save: 'Salva',

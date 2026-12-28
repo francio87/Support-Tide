@@ -4,7 +4,7 @@ What changes for those who use or install the dashboard, most recent first. The 
 
 ## 0.5.2, not released yet
 
-- **The pencil of a saved group now changes its agents too**, not only its name. It is called **Edit**, and opens the group with its agents already ticked: tick or untick them, from 1 to 8, then save. The agents you have selected and the numbers on the page stay as they are. Before, the agents could only be changed by selecting others in the list and then replacing those of the group, and the old selection was lost. If someone in the group is no longer among the agents, Edit says so. With the keyboard, closing the form goes back to the button that opened it. Removed: the icon with the two arrows, "Replace with the current selection". To create a group, **Save selection** stays.
+- **The pencil of a saved group now changes its agents too**, not only its name. It is called **Edit**. While it is open, the list of agents below shows those of the group: tick or untick them, from 1 to 8, then save. The numbers on the page do not change, and the agents you had selected come back when you save or cancel. Before, the agents could only be changed by selecting others in the list and then replacing those of the group, and the old selection was lost. If someone in the group is no longer among the agents, Edit says so. With the keyboard, closing the form goes back to the button that opened it. Removed: the icon with the two arrows, "Replace with the current selection". To create a group, **Save selection** stays.
 
 ## 0.5.1
 
