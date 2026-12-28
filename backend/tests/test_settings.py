@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from app import backfill_job, config, db, main, secret
+from app import backfill_job, config, db, freshdesk, main, secret
 from app.freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, make_http_client
 
 KEY = "secret-test-key"
@@ -177,10 +177,11 @@ def test_the_key_goes_only_to_freshdesk(client, domain):
     assert make_http_client(main.settings.domain, KEY).base_url.host == "mycompany.freshdesk.com"
 
 
-@pytest.mark.parametrize("answer, error", [(401, "key_rejected"), (404, "domain_not_found"), (503, "freshdesk_unavailable"), (None, "freshdesk_unavailable")])
+@pytest.mark.parametrize("answer, error", [(401, "key_rejected"), (403, "key_not_allowed"), (404, "domain_not_found"), (503, "freshdesk_unavailable"), (None, "freshdesk_unavailable")])
 def test_key_and_domain_are_tried_before_saving(client, monkeypatch, answer, error):
     tried = []
-    put(client, FRESHDESK_DOMAIN="mycompany")       # half of the two: nothing to try yet
+    assert put(client, 400, FRESHDESK_API_KEY=KEY)["detail"]["code"] == "domain_missing"    # it cannot be tried: not saved
+    put(client, FRESHDESK_DOMAIN="mycompany")       # without a key there is nothing to try yet
     monkeypatch.setattr(main, "check_key", lambda *a: tried.append(a) or answer)
     before = main.settings
     r = client.put("/api/settings", json={"FRESHDESK_API_KEY": KEY, "SYNC_SECONDS": 300})
@@ -188,6 +189,36 @@ def test_key_and_domain_are_tried_before_saving(client, monkeypatch, answer, err
     assert tried == [("mycompany", KEY)] and main.settings is before
     put(client, SYNC_SECONDS=300, FRESHDESK_API_KEY=None)       # the others, and going back to .env, do not need Freshdesk
     assert len(tried) == 1
+    monkeypatch.setattr(main, "check_key", lambda *a: tried.append(a) or 200)
+    put(client, FRESHDESK_API_KEY=KEY)
+    put(client, SYNC_SECONDS=120)       # later the saved key stays: it is neither asked for nor tried again
+    assert len(tried) == 2 and main.settings.api_key == KEY and main.settings.sync_seconds == 120
+    put(client, FRESHDESK_DOMAIN="other")       # another domain is tried with the saved key
+    assert tried[2:] == [("other", KEY)] and main.settings.domain == "other"
+    monkeypatch.setattr(main, "check_key", lambda *a: tried.append(a) or answer)
+    r = client.put("/api/settings", json={"FRESHDESK_DOMAIN": "third"})
+    assert r.json()["detail"]["code"] == error and tried[3:] == [("third", KEY)]
+    assert (main.settings.domain, main.settings.api_key) == ("other", KEY)      # refused: the previous ones stay
+
+
+@pytest.mark.parametrize("refused, answer, expected", [
+    (None, None, 200), ("/tickets", 401, 401), ("/tickets", 403, 403), ("/tickets/5/conversations", 403, 403), ("/search/tickets", 403, 403),
+    ("/tickets", {"not": "a list"}, 502), ("/tickets", [], 200)])
+def test_a_key_must_read_all_that_an_update_needs(monkeypatch, refused, answer, expected):
+    asked = []
+
+    def handler(request):
+        path = request.url.path.removeprefix("/api/v2")
+        asked.append(path)
+        if path == refused:
+            return httpx.Response(answer, json={}) if isinstance(answer, int) else httpx.Response(200, json=answer)
+        return httpx.Response(200, json=[{"id": 5}] if path == "/tickets" else {})
+    monkeypatch.setattr(freshdesk, "make_http_client", lambda domain, key: make_http_client(domain, key, httpx.MockTransport(handler)))
+    assert freshdesk.check_key("mycompany", KEY) == expected
+    if expected == 200:
+        assert asked == ["/tickets"] + ["/tickets/5/conversations"] * (answer is None) + ["/search/tickets"]
+    else:
+        assert asked[-1] == refused     # the first refusal is enough
 
 
 def test_check_reads_the_agents_and_saves_nothing(client, settings, monkeypatch):
