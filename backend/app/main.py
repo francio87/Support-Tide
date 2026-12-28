@@ -37,7 +37,7 @@ from .config import EDITABLE, PROJECT_DIR, Settings, from_saved, get_settings, l
 from .errors import ApiError
 from .logging_setup import apply_logging, setup_logging
 from .freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, check_key, iso_utc, limiter
-from .sync import first_complete_day, run_sync, sync_agents
+from .sync import KEY_CANNOT_READ, first_complete_day, run_sync, sync_agents
 
 settings = load_settings()
 setup_logging(settings)
@@ -334,7 +334,7 @@ def api_status(request: Request):
     with _conn() as conn:
         error, agents_error = db.get_state(conn, "last_error"), db.get_state(conn, "agents_error")
         if error and not admin:     # the technical details may contain addresses and names: the page only needs to know that it failed
-            error = "Freshdesk 401" if "Freshdesk 401" in error else ""
+            error = next((known for known in ("Freshdesk 401", KEY_CANNOT_READ) if known in error), "")
         return {
             "version": VERSION,
             "configured": settings.configured,
@@ -481,7 +481,6 @@ def api_work(from_: str | None = Query(None, alias="from"), to: str | None = Non
         average_from = _average_from(conn, start, end)
         typical = _typical(conn, end)
         kinds = workdays.day_kinds(conn, start, end, settings)
-        since = db.get_state(conn, "customer_messages_since")
     w = stats.work_summary(rows, colleagues, start, end, g)
     found = [{"agent_id": a, "name": _name(names, a), **v, "typical": typical.get(a),
                "colleagues": sorted(({"agent_id": c, "name": _name(names, c), **n} for c, n in v["colleagues"].items()),
@@ -492,7 +491,7 @@ def api_work(from_: str | None = Query(None, alias="from"), to: str | None = Non
         "days": stats.days_in_range(start, end), "workdays": workdays.workdays_in_range(start, end, kinds),
         "periods": w["periods"],
         "agents": sorted(found, key=lambda a: a["worked"], reverse=True),
-        "total": w["total"], "customer_messages_since": since,
+        "total": w["total"],
         "typical": typical,  # also of those with no activity in the period
         # the tickets worked that daily averages are based on: verified data only
         "average": {"from": average_from.isoformat(), "workdays": workdays.workdays_in_range(average_from, end, kinds),

@@ -56,6 +56,22 @@ def test_open_search_stops_at_declared_total(total, visible, pages, over_limit):
     assert db.get_state(conn, "open_over_limit") == over_limit
 
 
+def test_a_ticket_closed_between_two_pages_of_the_search_does_not_hide_another():
+    conn, on_freshdesk, calls = db.connect(":memory:"), list(range(1, 48)), []
+
+    def handler(request):
+        page = int(request.url.params["page"])
+        calls.append(page)
+        answer = {"total": len(on_freshdesk), "results": [ticket(id) for id in on_freshdesk[(page - 1) * 30:page * 30]]}
+        if calls == [1]:
+            on_freshdesk.remove(5)      # number 31 moves to the page already read
+        return httpx.Response(200, json=answer)
+
+    sync.sync_open(conn, FreshdeskClient("x", "k", transport=httpx.MockTransport(handler)), main.settings, force=True)
+    assert calls == [1, 2, 1, 2]
+    assert [r["id"] for r in conn.execute("SELECT id FROM tickets ORDER BY id")] == on_freshdesk
+
+
 @pytest.mark.parametrize("total, left", [(1, [1, 5]), (400, [1, 2, 3, 4, 5, 6])])
 def test_open_tickets_no_longer_on_freshdesk_are_dropped(total, left):
     conn = db.connect(":memory:")

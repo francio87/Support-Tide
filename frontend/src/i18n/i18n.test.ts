@@ -14,6 +14,13 @@ it('every error code of the server is translated in every language', () => {
   for (const { errors } of Object.values(others)) expect(Object.keys(errors).sort()).toEqual([...new Set(codes)].sort())
 })
 
+it('the page and the server use the same words for the errors of the API key', () => {
+  const words = [...read('../App.vue').matchAll(/last_error\.includes\('(.+?)'\)/g)].map((m) => m[1]!)
+  expect(words.length).toBe(2)
+  const server = read('../../../backend/app/main.py') + read('../../../backend/app/sync.py')
+  expect(words.filter((w) => !server.includes(`"${w}"`))).toEqual([])
+})
+
 it('the guide covers every page and every setting', () => {
   const guide = read('../../../docs/GUIDE.md')
   const names = [...Object.values(en.pages), ...Object.values(en.settings.fields).map((f) => f.label)]

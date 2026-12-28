@@ -104,7 +104,9 @@ The app answers two questions: in the morning, who has customers without a reply
 - **The quota applies to the whole account** and is shared with the other integrations. The only limit seen so far, on one account in December 2026, is 3,000 requests an hour, none per minute or per kind of request. Freshdesk is moving the accounts to a limit per minute, also with lower ones for the list of tickets: total and window are read from the headers, so nothing here must assume an hour. `MAX_REQUESTS_PER_MINUTE` (120) is our own choice.
 - **Every request costs 1 credit**, even a failed one: 1 per 100 tickets listed (2 with `stats`, in the backfill and after a pause of over an hour) and 1 for each ticket whose replies must be read.
 - **The list is by last update**: if a ticket already listed is updated, the others shift and one would be lost silently. Every request starts again from the last `updated_at` seen, never from "page 2".
-- **Deleted and spam tickets** disappear from the list and from the search without any warning. Asked for by number they answer 200 with the previous status and `deleted` or `spam` set to `true`, not 404. This is why `sync_open` checks the open ones every 30 minutes.
+- **Deleted and spam tickets** disappear from the list and from the search without any warning. Asked for by number they answer 200 with the previous status and `deleted` or `spam` set to `true`, not 404. This is why `sync_open` checks the open ones every 30 minutes. Their replies answer 200 too. A ticket that does not exist answers 404, and so does an archived one.
+- **A 403 on the replies is about the key**, not the ticket: a ticket is skipped only if in the same cycle another one can be read (`sync_conversations`), or its replies would be missing without anyone knowing. Never seen on a real account.
+- **A ticket merged into another one** keeps only a private note: its messages are in the other one, so they count once.
 - The search returns 300 tickets at most. Those closed and untouched for 120 days are no longer listed.
 - If the API key does not belong to an administrator, `/agents` answers 403: the names come from `/agents/autocomplete`.
 - After a forward with the customer in copy, all the following emails are recorded as private notes.
@@ -147,7 +149,7 @@ The app answers two questions: in the morning, who has customers without a reply
 
 ## Known limits
 - The week always starts on Monday, whatever `WORKDAYS` says: for those who work from Sunday to Thursday averages and waits are right, but in the periods and charts by week Sunday goes with the days before it.
-- Handovers between colleagues and reopened tickets are exact only from the day recording started: before that they are estimated, on the low side.
+- Handovers between colleagues are exact only from the day recording started: before that they are estimated, on the low side.
 - If the first action on a ticket is a forward with the customer in copy, and the customer has never written by email, the following replies may not be counted. Looked for on a real account: no case in the 10 tickets that looked like it.
 - Whoever tries passwords from the same address can make people signing in from a new browser wait 15 minutes.
 - With Compose, whoever already has access to the server can make up `X-Forwarded-For`: the proxy and another program come from the same address. The same applies if someone's own proxy forwards the header without adding the address: the app cannot notice, which is why the guide says so.

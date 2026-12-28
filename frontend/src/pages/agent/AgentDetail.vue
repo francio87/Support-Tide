@@ -31,12 +31,6 @@ const { data: work, error, isPlaceholderData: busy } = useWork(() => ({ ...range
 const agent = computed<WorkAgent | undefined>(() => work.value?.agents.find((a) => a.agent_id === props.id))
 const { data: list, error: listError, isPlaceholderData: listBusy } = useWorkTickets(() => ({ ...range.value, agent: props.id }))
 
-/** Notices only if the chosen period starts before the data was complete. */
-const startsBefore = (day: string | null | undefined) => (day && range.value.from < day ? fmtDate(day) : null)
-const reopenedSince = computed(() => {
-  const since = work.value?.customer_messages_since
-  return startsBefore(since && dayOf(since))
-})
 
 const newSub = computed(() => {
   const a = agent.value
@@ -128,9 +122,10 @@ const colleagues = (key: 'taken' | 'support') => (agent.value?.colleagues ?? [])
   .filter((c) => c[key]).map((c) => ({ agent_id: c.agent_id, name: c.name, n: c[key] })).sort((a, b) => b.n - a.n)
 const passed = computed(() => receiversOf(handovers.value, props.id))
 const noHandovers = computed(() => handovers.value && !passed.value.length && !agent.value?.colleagues.length)
+/** Only if the chosen period starts before the handovers were recorded. */
 const estimatedUntil = computed(() => {
   const since = handovers.value?.recorded_since
-  return since ? startsBefore(dayOf(since)) : null
+  return since && range.value.from < dayOf(since) ? fmtDate(dayOf(since)) : null
 })
 </script>
 
@@ -152,15 +147,12 @@ const estimatedUntil = computed(() => {
             :sub="single ? undefined : t.agent.stats.perDay(fmtDec(perDay(work, [id])), work.average.from > work.from ? fmtDate(work.average.from) : null, agent.typical === null ? null : fmtDec(agent.typical))"
             :tip="workedTip" />
           <StatTile :label="t.metrics.taken.label" :color="tokens.new" :value="fmtInt(agent.new)" :sub="newSub" :tip="t.metrics.taken.desc" />
-          <StatTile :label="t.metrics.old.label" :color="tokens.old" :value="fmtInt(agent.old)" :sub="agent.reopened ? t.agent.stats.reopened(agent.reopened, reopenedSince !== null) : undefined"
+          <StatTile :label="t.metrics.old.label" :color="tokens.old" :value="fmtInt(agent.old)" :sub="agent.reopened ? t.agent.stats.reopened(agent.reopened) : undefined"
             :tip="`${t.metrics.old.desc} ${t.agent.stats.reopenedTip}`" />
           <StatTile :label="t.agent.stats.repliesSent" :value="fmtInt(agent.replies)" :sub="agent.worked ? t.agent.stats.repliesPerTicket(fmtDec(agent.replies / agent.worked)) : undefined" :tip="t.metrics.replies.desc" />
           <StatTile v-if="live" :label="t.agent.stats.open" :value="fmtInt(open)" :sub="t.agent.stats.openSub" :tip="t.agent.stats.openTip" />
         </div>
-        <p class="mt-3 px-1 text-caption text-ink-2">
-          {{ t.agent.stats.effort }}
-          <template v-if="reopenedSince">{{ t.agent.stats.reopenedSince(reopenedSince) }}</template>
-        </p>
+        <p class="mt-3 px-1 text-caption text-ink-2">{{ t.agent.stats.effort }}</p>
       </div>
 
       <!-- on a single day the tickets matter: the list moves right below the numbers -->

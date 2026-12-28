@@ -120,6 +120,7 @@ export const it: Messages = {
     paused: (text: string) => `${text} · pausa`,
     setupNeeded: 'Freshdesk non configurato: un amministratore deve inserire dominio e API key nelle Impostazioni, dal menu in alto a destra.',
     keyRejected: 'Freshdesk rifiuta la API key: un amministratore deve controllarla nelle Impostazioni, insieme al dominio.',
+    keyCannotRead: 'La API key non può leggere le risposte ai ticket, che quindi mancano dai numeri. Un amministratore deve inserire un\'altra chiave nelle Impostazioni: le risposte mancanti verranno poi scaricate.',
     syncFailed: (error: string) => `Ultimo aggiornamento fallito${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>
       `Import dello storico${day && ` dal ${day}`} interrotto da un errore${error && `: ${error}`}. Per riprenderlo, apri "Importa lo storico" nel menu in alto a destra.`,
@@ -363,7 +364,6 @@ export const it: Messages = {
       averagePresent: 'Media di chi ha lavorato',
       noReplies: 'Nessuna risposta ai clienti in questo periodo.',
       caveat: 'Questi numeri non misurano l\'impegno: un solo ticket può richiedere una giornata intera. Le telefonate e il lavoro svolto fuori da Freshdesk non sono inclusi.',
-      messagesSince: (day: string) => `Il conteggio dei ticket riaperti è completo solo dal ${day}. Per i giorni precedenti può essere parziale.`,
       hourly: 'Ora per ora',
       trend: (per: string) => `Andamento per ${per}`,
       trendSelected: 'Operatori selezionati insieme, con i ticket creati e assegnati ora a loro.',
@@ -500,7 +500,7 @@ export const it: Messages = {
         `La media al giorno è calcolata sui giorni lavorativi del Calendario, ferie dell'operatore incluse. I giorni precedenti ai dati verificati sono esclusi. "Di solito" è la giornata tipica: la mediana degli ultimi 20 giorni lavorativi in cui ha risposto.${tooFew ? ' I giorni disponibili sono troppo pochi per calcolarla.' : ''}`,
       fromColleagues: (n: number) => count(n, 'preso da un collega', 'presi da colleghi'),
       helping: (n: number) => `${fmtInt(n)} di supporto a colleghi`,
-      reopened: (n: number, partial: boolean) => `${count(n, 'riaperto', 'riaperti')} dal cliente${partial ? ' (dato parziale)' : ''}`,
+      reopened: (n: number) => `${count(n, 'riaperto', 'riaperti')} dal cliente`,
       reopenedTip: "Riaperto dal cliente: il cliente ha scritto dopo l'ultima risposta di un operatore.",
       repliesSent: 'Risposte inviate',
       repliesPerTicket: (n: string) => `${n} per ticket lavorato`,
@@ -508,7 +508,6 @@ export const it: Messages = {
       openSub: 'assegnati ora',
       openTip: 'Ticket aperti assegnati ora a questo operatore. Sono esclusi quelli in sospeso o in attesa di terzi.',
       effort: 'Questi numeri non misurano l\'impegno: un solo ticket può richiedere una giornata intera. Le telefonate e il lavoro svolto fuori da Freshdesk non sono inclusi.',
-      reopenedSince: (day: string) => `Il conteggio dei ticket riaperti è completo solo dal ${day}. Per i giorni precedenti può essere parziale.`,
     },
     trend: {
       title: { day: 'Andamento per giorno', week: 'Andamento per settimana', month: 'Andamento per mese' },

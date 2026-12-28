@@ -18,7 +18,8 @@ export const router = createRouter({
   scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
 })
 
-router.afterEach((to, from) => {
+router.afterEach((to, from, failure) => {
+  if (failure) return // e.g. whoever stays to save the changes: the page is still the one before
   document.title = `${to.meta.title} · Support Tide`
   if (to.path !== from.path) { delete errors.write; delete errors.page }
 })

@@ -76,6 +76,7 @@ export const en = {
     paused: (text: string) => `${text} · paused`,
     setupNeeded: 'Freshdesk is not configured: an administrator must enter the domain and API key in Settings, from the top-right menu.',
     keyRejected: 'Freshdesk rejects the API key: an administrator must check it in Settings, together with the domain.',
+    keyCannotRead: 'The API key cannot read the replies to the tickets, so they are missing from the numbers. An administrator must enter another key in Settings: the missing replies will then be downloaded.',
     syncFailed: (error: string) => `Last update failed${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>
       `History import${day && ` from ${day}`} stopped by an error${error && `: ${error}`}. To resume it, open "Import history" in the top-right menu.`,
@@ -321,7 +322,6 @@ export const en = {
       averagePresent: 'Average of the agents who worked',
       noReplies: 'No replies to customers in this period.',
       caveat: 'These numbers do not measure effort: a single ticket can take a whole day. Phone calls and work done outside Freshdesk are not included.',
-      messagesSince: (day: string) => `The count of reopened tickets is complete only since ${day}. For earlier days it may be partial.`,
       hourly: 'Hour by hour',
       trend: (per: string) => `Trend by ${per}`,
       trendSelected: 'Selected agents together, with the tickets created and now assigned to them.',
@@ -460,7 +460,7 @@ export const en = {
         `The daily average is calculated on the working days in the Calendar, including the agent's days on leave. Days before the verified data are excluded. "Usually" is the typical day: the median of the last 20 working days on which they replied.${tooFew ? ' There are not enough days to calculate it.' : ''}`,
       fromColleagues: (n: number) => count(n, 'taken from a colleague', 'taken from colleagues'),
       helping: (n: number) => count(n, 'helping a colleague', 'helping colleagues'),
-      reopened: (n: number, partial: boolean) => `${fmtInt(n)} reopened by the customer${partial ? ' (partial data)' : ''}`,
+      reopened: (n: number) => `${fmtInt(n)} reopened by the customer`,
       reopenedTip: "Reopened by the customer: the customer wrote after an agent's last reply.",
       repliesSent: 'Replies sent',
       repliesPerTicket: (n: string) => `${n} per ticket worked`,
@@ -468,7 +468,6 @@ export const en = {
       openSub: 'assigned right now',
       openTip: 'Open tickets assigned to this agent right now. Tickets that are pending or waiting on a third party are excluded.',
       effort: 'These numbers do not measure effort: a single ticket can take a whole day. Phone calls and work done outside Freshdesk are not included.',
-      reopenedSince: (day: string) => `The count of reopened tickets is complete only since ${day}. For earlier days it may be partial.`,
     },
     trend: {
       title: { day: 'Trend by day', week: 'Trend by week', month: 'Trend by month' },

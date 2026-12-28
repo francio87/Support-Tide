@@ -20,6 +20,7 @@ import { endPreview, shown, switchMode } from '@/composables/useTheme'
 import { t } from '@/i18n'
 import { language, LANGUAGES, type Language } from '@/i18n/language'
 import { fmtDate, fmtTime, timezone } from '@/lib/format'
+import { mayLeave } from '@/lib/unsaved'
 
 const NAV = [
   { to: '/activity', label: t.pages.activity },
@@ -69,7 +70,10 @@ const messages = computed(() => {
   const s = status.value
   if (!s) return list
   if (!s.configured) list.push(t.shell.setupNeeded)
-  else if (!s.last_sync_ok && s.last_error !== null) list.push(s.last_error.includes('Freshdesk 401') ? t.shell.keyRejected : t.shell.syncFailed(s.last_error))
+  else if (!s.last_sync_ok && s.last_error !== null) {
+    list.push(s.last_error.includes('Freshdesk 401') ? t.shell.keyRejected
+      : s.last_error.includes('Freshdesk 403 on the replies') ? t.shell.keyCannotRead : t.shell.syncFailed(s.last_error))
+  }
   // stays until the import is resumed or the sync completes those days: with the window closed nobody would see the error
   const job = s.backfill
   if (isAdmin.value && job && !job.running && job.outcome === 'error' && !(job.from && s.complete_since && job.from >= s.complete_since)) {
@@ -104,12 +108,13 @@ const onCalendar = computed(() => route.path === '/calendar')
 watch(() => route.fullPath, (path) => { if (!onCalendar.value) lastPage.value = path }, { immediate: true })
 const router = useRouter()
 // whoever signs in next starts from the home page; if the session expires instead, the open page is still there
-const exit = () => logout().then(() => router.push('/')).catch((e: Error) => { errors.page = t.shell.signOutFailed(e.message) })
+const exit = () => mayLeave() && logout().then(() => router.push('/')).catch((e: Error) => { errors.page = t.shell.signOutFailed(e.message) })
 /** When saved, the page reloads in the new language. */
-const changeLanguage = (select: HTMLSelectElement) => setLanguage(select.value as Language).catch((e: Error) => {
-  select.value = language
-  errors.page = t.shell.languageNotSaved(e.message)
-})
+function changeLanguage(select: HTMLSelectElement) {
+  const chosen = select.value as Language
+  select.value = language // until the page reloads
+  if (mayLeave()) setLanguage(chosen).catch((e: Error) => { errors.page = t.shell.languageNotSaved(e.message) })
+}
 const SOURCE = 'https://github.com/francio87/support-tide'
 const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
 </script>
@@ -175,7 +180,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
     </main>
   </div>
   <!-- on the right it follows the edge of the content, at most 1520px wide -->
-  <div id="user-menu" popover class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] w-60 rounded-card border border-line bg-surface p-2 text-ink shadow-xl max-sm:right-4"
+  <div id="user-menu" popover class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] max-h-[calc(100dvh-4.5rem)] overflow-y-auto w-60 rounded-card border border-line bg-surface p-2 text-ink shadow-xl max-sm:right-4"
     @click="closeMenu" @change="closeMenu">
     <p class="px-3 py-2 wrap-anywhere"><b class="font-semibold">{{ me?.name }}</b><span class="block text-caption text-ink-2">{{ isAdmin ? t.roles.admin : t.roles.viewer }}</span></p>
     <RouterLink to="/account" class="menu-item" active-class="bg-fill"><AppIcon name="user" />{{ t.pages.account }}</RouterLink>
@@ -194,7 +199,7 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
     <!-- required by the license: whoever uses the app from the network must find the source of the version they are using -->
     <p class="mt-2 border-t border-line px-3 pt-2.5 pb-1 text-caption text-ink-2">Support Tide {{ status?.version }} · <a class="link" :href="SOURCE" target="_blank" rel="noopener">{{ t.shell.source }}</a></p>
   </div>
-  <div id="theme-menu" popover role="dialog" :aria-label="t.shell.chooseTheme" class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-4 text-ink shadow-xl max-sm:right-4"
+  <div id="theme-menu" popover role="dialog" :aria-label="t.shell.chooseTheme" class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] max-h-[calc(100dvh-4.5rem)] overflow-y-auto w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-4 text-ink shadow-xl max-sm:right-4"
     @toggle="$event.newState === 'closed' && endPreview()"><ThemePicker /></div>
   <BackfillDialog />
   <TooltipHost />

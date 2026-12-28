@@ -1,5 +1,6 @@
 /* Opens every page in a real Chrome, as a person would, and fails if one gives an error, stays empty or has a blank chart.
-   Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left.
+   Then it clicks every part of the Settings, and fails if it is not the one marked in the column on the left. It changes one
+   without saving, and fails if a way of leaving does not ask first.
    At the end it chooses every theme, and fails if one does not change the page.
    ADMIN_PASSWORD=... node browser.mjs http://127.0.0.1:8000
    The dashboard must be a new one, with the made-up data of backend/tests/bench.py: it signs in as admin and changes the password.
@@ -10,14 +11,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const PERIOD = 'period=month&from=2026-12-01&to=2026-12-31' // the made-up data ends on 24 December 2026
-/** Address, what must be there, how many charts at least. */
+/** Address, what must be there but not in the page before, or that one would be enough, how many charts at least. */
 const PAGES = [
   [`/activity?${PERIOD}`, 'Agent Name 9001', 1],
-  ['/waiting', 'Agent Name 9001', 0],
+  ['/waiting', 'Who has waiting customers', 0],
   [`/agent/9001?${PERIOD}`, 'Agent Name 9001', 1],
-  ['/calendar', 'December', 0],
+  ['/calendar', 'January', 0],
   ['/settings', 'FRESHDESK_API_KEY', 0],
-  ['/users', 'admin', 0],
+  ['/users', '(you)', 0],
   ['/account', 'New password', 0],
 ]
 /** How many charts are drawn: those whose canvas has more than one color. */
@@ -44,11 +45,13 @@ const socket = new WebSocket(tab.webSocketDebuggerUrl)
 await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
 
 let problems = []
+let questions = 0 // asked by the page or by the browser: the answer is always no
 let last = 0
 const waiting = new Map()
 socket.onmessage = ({ data }) => {
   const { id, method, params, result, error } = JSON.parse(data)
   if (id) { waiting.get(id)(error ? Promise.reject(new Error(error.message)) : result); waiting.delete(id) }
+  if (method === 'Page.javascriptDialogOpening') { questions++; void send('Page.handleJavaScriptDialog', { accept: false }) }
   // the errors of the page, those of the browser (a file or an answer that did not arrive) and what Vue writes in the console
   if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
   if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(`${params.entry.text} ${params.entry.url ?? ''}`)
@@ -124,7 +127,28 @@ try {
   console.log(`ok      ${parts} parts of the settings`)
   await send('Emulation.clearDeviceMetricsOverride')
 
-  // every theme of the picker must be applied at once, with colors of its own and the chart drawn again
+  // with a change not saved, every way of leaving asks first. Answering no, page, title and change are still there
+  await run(`document.querySelector('#SYNC_SECONDS').select()`)
+  await send('Input.insertText', { text: '77' })
+  await until(`document.querySelector('form .btn-primary')`, 'There is no button to save')
+  const WAYS = {
+    'a link': `document.querySelector('aside [href="#/users"]').click()`,
+    'Sign out': `document.querySelector('#user-menu > button').click()`,
+    'another language': `{ const s = document.querySelector('#user-menu select'); s.value = 'it'; s.dispatchEvent(new Event('change', { bubbles: true })) }`,
+    'a reload': `location.reload()`,
+  }
+  for (const [way, script] of Object.entries(WAYS)) {
+    questions = 0
+    await send('Runtime.evaluate', { expression: script, userGesture: true }) // the browser asks only those who have used the page
+    await new Promise((r) => setTimeout(r, 500))
+    const left = await run(`[location.hash, document.title, document.querySelector('#SYNC_SECONDS')?.value].join()`)
+    if (questions !== 1 || left !== '#/settings,Settings · Support Tide,77') throw new Error(`Leaving the Settings with ${way}: ${questions} questions, then ${left}`)
+  }
+  console.log(`ok      ${Object.keys(WAYS).length} ways of leaving the settings`)
+  await click('form .btn:not(.btn-primary):not([aria-label])')
+  await until(`!document.querySelector('form .btn-primary')`, 'The change was not discarded')
+
+  // every theme of the picker must be applied at once, with colors of its own, and the chart must not be blank
   await run(`location.hash = ${JSON.stringify(PAGES[0][0])}`)
   await until(`document.querySelector('main canvas')`, 'The chart is missing')
   const seen = new Set()

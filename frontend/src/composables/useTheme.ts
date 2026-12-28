@@ -11,19 +11,19 @@ const media = matchMedia('(prefers-color-scheme: dark)')
 const systemDark = ref(media.matches)
 media.addEventListener('change', (e) => { systemDark.value = e.matches })
 
-const stored = loadJSON<string>('fd.theme', 'system')
+const stored = loadJSON<string>('support-tide.theme', 'system')
 export const themePref = ref<ThemePref>(stored === 'light' || stored === 'dark' ? stored : 'system')
 
-const saved = loadJSON<Partial<Record<Mode, unknown>> | null>('fd.themes', {})
+const saved = loadJSON<Partial<Record<Mode, unknown>> | null>('support-tide.themes', {})
 const known = (mode: Mode): ThemeName => THEMES[mode].find((name) => name === saved?.[mode]) ?? THEMES[mode][0]
 /** The theme used when the page is light, and the one used when it is dark. */
 export const chosen = reactive<Record<Mode, ThemeName>>({ light: known('light'), dark: known('dark') })
-watch(chosen, (v) => saveJSON('fd.themes', v))
+watch(chosen, (v) => saveJSON('support-tide.themes', v))
 
 /** With Auto, a theme of the other group would not be seen: it is shown until the picker closes. */
 const preview = ref<Mode | null>(null)
 export const endPreview = () => { preview.value = null }
-watch(themePref, (v) => { endPreview(); saveJSON('fd.theme', v) }, { flush: 'sync' })
+watch(themePref, (v) => { endPreview(); saveJSON('support-tide.theme', v) }, { flush: 'sync' })
 
 const wanted = computed<Mode>(() => (themePref.value === 'system' ? (systemDark.value ? 'dark' : 'light') : themePref.value))
 /** What the page looks like now. */

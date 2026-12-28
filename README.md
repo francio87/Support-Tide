@@ -117,6 +117,7 @@ dc() {
 **2. First start**: `dc up`, then `dc cat data-dev/startup.log` for the temporary password of `admin`. Domain and API key as above.
 - Everything the dashboard saves is in `data-dev/`, separate from the `data/` of `./run.sh` and never in git. A `DB_PATH` in `.env` does not count here.
 - If `dc up` stops with an error or the page does not open, the reason is on the screen or in `data-dev/startup.log`. Then `dc stop && dc up` tries again: whatever is missing is installed again.
+- The name of the project folder is also the name of the container: only letters, digits, `.`, `_` and `-`, no spaces.
 - To keep two branches on together, use two folders with different names, each with its own `dc up`: the second one takes the next free ports, such as 8001. Signing in to one signs you out of the other: open the second in a private window. Do not give both the same API key, or they use twice the quota.
 - With Podman, the warnings `SHELL is not supported for OCI image format` are normal: they come from the Dev Container CLI and change nothing.
 
