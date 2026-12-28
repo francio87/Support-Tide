@@ -61,7 +61,7 @@ watch(box, (el) => { if (el) el.scrollLeft = (7 - hours.value[0]!) * 34 })
           <tbody>
             <tr v-for="r in rows" :key="r.name">
               <th scope="row" class="sticky left-0 z-1 bg-surface pr-3 text-left text-body font-normal">{{ r.name }}</th>
-              <td v-for="c in r.cells" :key="c.h" class="h-8 rounded-[5px] bg-page p-0 text-center text-ink-2 hover:outline-2 hover:outline-ink" :style="style(c.avg)"
+              <td v-for="c in r.cells" :key="c.h" class="h-8 rounded-[5px] bg-(--heat-0) p-0 text-center text-ink-2 hover:outline-2 hover:outline-ink" :style="style(c.avg)"
                 :data-tip="t.activity.hoursCard.cell(r.name, hourTitle(c.h), c.avg ? short(c.avg) : '0', KINDS[kind].unit, fmtInt(c.n), t.format.days(fmtInt(r.days)))">{{ c.avg ? short(c.avg) : '·' }}</td>
               <td class="pl-2 text-right text-body font-semibold">{{ fmtDec(r.total) }}</td>
             </tr>

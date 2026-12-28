@@ -80,7 +80,7 @@ Good to know:
 | "120 tickets to read" | shown only when there are some, on wide screens: tickets whose replies still have to be read from Freshdesk |
 | Ring with **API quota** | how many requests to Freshdesk are left in this hour: see [Notices](#-notices-you-may-see) |
 | 📆 icon | opens the [Calendar](#-calendar); another click goes back to the previous page |
-| Theme icon | light or dark |
+| Theme icon | switches between light and dark; the arrow next to it opens the [themes](#-language-and-theme) |
 | Person icon | the **top-right menu**: My account, Language, Sign out and, for administrators, the "Server" options. At the bottom, the version and the link to the source code |
 
 You do not need to reload: the server asks Freshdesk for news about every minute, and the open page updates by itself. The dashboard keeps collecting data even when no page is open.
@@ -116,7 +116,12 @@ After 10 wrong codes in 15 minutes, or 30 in 24 hours, you have to wait.
 ## 🌍 Language and theme
 
 - **Language**: in the top-right menu, English or Italian. It is saved in your account, so you find it on every computer, and it changes nothing for the others. If you never choose, the page is in English. The sign-in page uses the last language used in that browser.
-- **Theme**: the icon in the top bar. **Auto** follows your computer, **Light** and **Dark** are fixed. The browser remembers it.
+- **Theme**: the icon in the top bar switches between light and dark. The arrow next to it opens the choice:
+  - **Auto** follows your computer, **Light** and **Dark** are fixed.
+  - Under Light and Dark you choose which theme to use for each: **Slate**, **Mist** or **Paper** when the page is light, **Slate**, **Deep sea** or **Lighthouse** when it is dark.
+  - Every choice is applied at once, and the page behind shows it. With Auto you can also look at a theme that is not in use now: when you close the choice, the page goes back to the one your computer asks for.
+
+  The browser remembers the theme, so on another computer you choose it again.
 
 The CSV file is in English for everyone, and so are the names in this guide.
 
