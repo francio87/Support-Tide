@@ -116,8 +116,6 @@ export interface Work {
   typical: Record<string, number>
   /** for the daily averages: from the first day with verified data, with the tickets each agent worked from there on */
   average: { from: string; workdays: number; worked: Record<string, number> }
-  /** since when customer messages are recorded (`reopened` is partial before that) */
-  customer_messages_since: string | null
 }
 
 /** GET /api/work/tickets?agent=&from=&to= · one row per ticket and day */

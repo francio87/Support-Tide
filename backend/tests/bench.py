@@ -80,7 +80,7 @@ def make_data(root: str, path: str, scale: float) -> None:
         for t, messages in batch:
             db.replace_conversations(conn, t["id"], messages, tz, t["updated_at"])
     for key, value in {"complete_since": iso(DAYS[-1])[:10], "tickets_updated_since": iso(END), "last_sync_at": iso(END), "last_sync_ok": "1",
-                       "replies_since": iso(DAYS[-1]), "customer_messages_since": iso(DAYS[-1]), "assignments_since": iso(END - timedelta(days=60))}.items():
+                       "replies_since": iso(DAYS[-1]), "assignments_since": iso(END - timedelta(days=60))}.items():
         db.set_state(conn, key, value)
     conn.close()
     print(f"{len(ids)} tickets saved in {time.monotonic() - start:.1f} s, {Path(path).stat().st_size / 2**20:.1f} MB")

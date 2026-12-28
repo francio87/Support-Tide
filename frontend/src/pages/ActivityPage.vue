@@ -21,7 +21,7 @@ import { useScopeName } from '@/composables/useScopeName'
 import { agentColor } from '@/composables/useSelection'
 import { tokens } from '@/composables/useTheme'
 import { t } from '@/i18n'
-import { dayOf, fmtDate, fmtDec, fmtDelta, fmtInt } from '@/lib/format'
+import { fmtDate, fmtDec, fmtDelta, fmtInt } from '@/lib/format'
 import { tooltipHtml } from '@/lib/html'
 import { previousRange } from '@/lib/period'
 import { filterWaiting, STALE_DAYS } from '@/lib/waiting'
@@ -82,11 +82,6 @@ const subtitle = computed(() => [
 ].filter(Boolean).join(' · '))
 /** Only once the number of created tickets is there: while loading or after an error it is unknown. */
 const quiet = computed(() => !total.value.worked && created.value === 0)
-/** Before this date customer messages are there only for some of the tickets. */
-const messagesSince = computed(() => {
-  const since = work.value?.customer_messages_since
-  return since && range.value.from <= dayOf(since) ? fmtDate(dayOf(since)) : null
-})
 
 // ------------------------------------------------------------------- trend
 interface Trend { columns: Period[]; new: number[]; old: number[]; created: number[]; upTo: number }
@@ -244,10 +239,7 @@ const detailRows = computed(() => [
         <template v-if="rows.length" #actions><SegmentedControl v-model="workView" :label="t.activity.page.chartType" :options="[{ value: 'bars', label: t.activity.page.bars }, { value: 'columns', label: t.activity.page.columns }]" /></template>
         <OperatorTable v-if="rows.length" :columns="workView === 'columns'" :rows :single :live :workdays="work.workdays" :average-label="scopedAgents ? t.activity.page.averageSelected : t.activity.page.averagePresent" />
         <p v-else class="py-10 text-center text-ink-2">{{ t.activity.page.noReplies }}</p>
-        <p v-if="rows.length" class="mt-4 border-t border-line pt-4 text-caption text-ink-2">
-          {{ t.activity.page.caveat }}
-          <template v-if="messagesSince">{{ t.activity.page.messagesSince(messagesSince) }}</template>
-        </p>
+        <p v-if="rows.length" class="mt-4 border-t border-line pt-4 text-caption text-ink-2">{{ t.activity.page.caveat }}</p>
       </BaseCard>
 
       <BaseCard :title="single ? t.activity.page.hourly : t.activity.page.trend(t.activity.per[work.granularity])" :sub="scopedAgents ? t.activity.page.trendSelected : t.activity.page.trendAll"

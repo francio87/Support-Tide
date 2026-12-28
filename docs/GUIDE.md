@@ -308,7 +308,7 @@ Only **messages the customer can read** count: replies and public notes. Interna
 
 **About the past**
 
-- Handovers and reopened tickets are exact only from the day the dashboard started recording them: the pages tell you which day.
+- Handovers are exact only from the day the dashboard started recording them: the pages tell you which day.
 - Bot replies approved in past months are counted on the low side, because Freshdesk does not always give the date.
 
 ---

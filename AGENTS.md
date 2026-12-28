@@ -148,7 +148,7 @@ The app answers two questions: in the morning, who has customers without a reply
 
 ## Known limits
 - The week always starts on Monday, whatever `WORKDAYS` says: for those who work from Sunday to Thursday averages and waits are right, but in the periods and charts by week Sunday goes with the days before it.
-- Handovers between colleagues and reopened tickets are exact only from the day recording started: before that they are estimated, on the low side.
+- Handovers between colleagues are exact only from the day recording started: before that they are estimated, on the low side.
 - If the first action on a ticket is a forward with the customer in copy, and the customer has never written by email, the following replies may not be counted. Looked for on a real account: no case in the 10 tickets that looked like it.
 - Whoever tries passwords from the same address can make people signing in from a new browser wait 15 minutes.
 - With Compose, whoever already has access to the server can make up `X-Forwarded-For`: the proxy and another program come from the same address. The same applies if someone's own proxy forwards the header without adding the address: the app cannot notice, which is why the guide says so.

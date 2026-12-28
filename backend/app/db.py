@@ -157,9 +157,8 @@ def _create(conn: Connection) -> None:
     with suppress(sqlite3.OperationalError):
         conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
-    for key in ("customer_messages_since", "assignments_since"):
-        if get_state(conn, key) is None:  # since when these data are collected
-            set_state(conn, key, _now())
+    if get_state(conn, "assignments_since") is None:  # Freshdesk does not give the past ones
+        set_state(conn, "assignments_since", _now())
     conn.execute("PRAGMA user_version=1")  # last: whoever finds it knows that everything is there
 
 
