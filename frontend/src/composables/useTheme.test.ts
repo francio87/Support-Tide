@@ -28,7 +28,7 @@ it('Auto follows the computer, with the theme chosen for each mode', async () =>
 })
 
 it('without Auto, the theme chosen and the button change the mode, and the browser remembers both', async () => {
-  saved = { 'fd.theme': '"light"', 'fd.themes': '{"light":"paper","dark":"gone"}' }
+  saved = { 'support-tide.theme': '"light"', 'support-tide.themes': '{"light":"paper","dark":"gone"}' }
   const first = await open(true)
   expect(first.page()).toBe('light-paper')
   first.switchMode()

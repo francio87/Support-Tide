@@ -12,8 +12,8 @@ export async function reloadIfUpdated() {
   const response = await fetch('./', { cache: 'no-store' }).catch(() => null)
   const current = response?.ok ? assets(await response.text()) : ''
   // only once per version: if the server sent inconsistent files the page would not reload forever
-  if (!current || current === mine || sessionStorage.getItem('fd.reloaded') === current) return
-  sessionStorage.setItem('fd.reloaded', current)
+  if (!current || current === mine || sessionStorage.getItem('support-tide.reloaded') === current) return
+  sessionStorage.setItem('support-tide.reloaded', current)
   location.reload()
 }
 
