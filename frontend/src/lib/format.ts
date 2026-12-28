@@ -26,6 +26,9 @@ export function fmtDelta(current: number, previous: number): string | undefined 
 /** "2.4 days", "1 day" */
 export const fmtDays = (n: number) => (n > 0 && n < 0.1 ? t.format.lessThanDays(dec.format(0.1)) : t.format.days(dec.format(n)))
 
+/** "07:00" */
+export const hour = (h: number | string) => `${String(h).padStart(2, '0')}:00`
+
 /** Day of a date built with parseDay. For an instant use dayOf. */
 export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

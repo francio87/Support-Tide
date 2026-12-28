@@ -36,37 +36,37 @@
 }
 [data-theme="light-slate"] {
   --page: #f5f7f9; --surface: #ffffff; --fill: #eaedf0; --raised: #ffffff;
-  --ink: #24282e; --ink-2: #5c626b; --grid: #e4e6ea; --axis: #babec3; --accent: #257de0; --danger-bg: #ffe8e6;
+  --ink: #24282e; --ink-2: #5c626b; --grid: #e4e6ea; --axis: #babec3; --edge: #87898c; --accent: #257de0; --danger-bg: #ffe8e6;
   --heat-1: #e0efff; --heat-2: #c1dcfb; --heat-3: #97c3f5; --heat-4: #569ae4; --heat-5: #00529c;
 }
 /* Header and agents on a lighter band. The page is a little darker: the cards need no outline, and what is on them needs a lighter fill. */
 [data-theme="light-mist"] {
   --page: #eef1f3; --surface: #ffffff; --fill: #e0e5e9; --raised: #ffffff; --shell: #f8fafb; --mark: var(--accent);
-  --ink: #21272f; --ink-2: #535c67; --grid: #e3e7ea; --axis: #adb6bb; --accent: #257de0; --danger-bg: #ffe6e4;
+  --ink: #21272f; --ink-2: #535c67; --grid: #e3e7ea; --axis: #adb6bb; --edge: #83868b; --accent: #257de0; --danger-bg: #ffe6e4;
   --heat-1: #deecfd; --heat-2: #bfdaf9; --heat-3: #95c1f3; --heat-4: #569ae4; --heat-5: #00529c;
   --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 24px -16px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 [data-theme="light-mist"] :is(.card, .stat-row) { --fill: #ebeff1; }
 [data-theme="light-paper"] {
   --page: #ebe7e1; --surface: #f7f4ef; --fill: #e1dcd2; --raised: #fffdf8;
-  --ink: #2e2924; --ink-2: #655e54; --grid: #e1dcd2; --axis: #b9b2a5; --accent: #1e78db; --danger-bg: #fbdedc;
+  --ink: #2e2924; --ink-2: #655e54; --grid: #e1dcd2; --axis: #b9b2a5; --edge: #827e79; --accent: #1e78db; --danger-bg: #fbdedc;
   --heat-1: #d5e4f5; --heat-2: #b7d2f1; --heat-3: #8eb9ea; --heat-4: #569ae4; --heat-5: #00529c;
 }
 [data-theme="dark-slate"] {
   --page: #1c1e21; --surface: #282a2e; --fill: #33363a; --raised: #494d53;
-  --ink: #e4e6e9; --ink-2: #a5aab0; --grid: #393c40; --axis: #575b60; --accent: #559fef; --danger-bg: #4e2928;
+  --ink: #e4e6e9; --ink-2: #a5aab0; --grid: #393c40; --axis: #575b60; --edge: #75777b; --accent: #559fef; --danger-bg: #4e2928;
   --heat-1: #283b50; --heat-2: #294e76; --heat-3: #2a619b; --heat-4: #2b74bd; --heat-5: #8ebff6;
 }
 /* Header and agents on a darker band. */
 [data-theme="dark-deep"] {
   --page: #182331; --surface: #232f40; --fill: #2d3b4f; --raised: #1f4f85; --shell: #111b2b; --mark: var(--accent);
-  --ink: #e2e9f0; --ink-2: #9cabbc; --grid: #334156; --axis: #50617c; --accent: #57b5f1; --danger-bg: #532e2d;
+  --ink: #e2e9f0; --ink-2: #9cabbc; --grid: #334156; --axis: #50617c; --edge: #737d8a; --accent: #57b5f1; --danger-bg: #532e2d;
   --heat-1: #1e425f; --heat-2: #1d547e; --heat-3: #176297; --heat-4: #1f77b5; --heat-5: #82c5fd;
 }
 /* The chosen option is lit: light, with dark text. */
 [data-theme="dark-lighthouse"] {
   --page: #2d2925; --surface: #3a3631; --fill: #46413c; --raised: #ddd0b8; --raised-ink: #2d2925; --mark: var(--raised);
-  --ink: #efe9dc; --ink-2: #bcb5a9; --grid: #4d4843; --axis: #6e6861; --accent: #65aff4; --danger-bg: #5c3635;
+  --ink: #efe9dc; --ink-2: #bcb5a9; --grid: #4d4843; --axis: #6e6861; --edge: #8a857c; --accent: #65aff4; --danger-bg: #5c3635;
   --heat-1: #374a5d; --heat-2: #36597d; --heat-3: #35699d; --heat-4: #3578b8; --heat-5: #9ac9fa;
   --shadow: none;
 }
@@ -87,6 +87,8 @@
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
   --color-axis: var(--axis);
+  /* around a field: it must be seen at a glance that something can be typed or chosen there */
+  --color-edge: var(--edge);
   --color-accent: var(--accent);
   --color-danger-bg: var(--danger-bg);
   --color-danger-ink: var(--danger-ink);
@@ -120,7 +122,7 @@
   .stat-row > * { @apply flex-1 basis-40 bg-surface; }
 
   .field {
-    @apply rounded-control border border-line bg-surface px-3 py-1.5 text-body text-ink;
+    @apply rounded-control border border-edge bg-surface px-3 py-1.5 text-body text-ink;
     min-height: 2.25rem;
   }
   .field::placeholder { color: var(--ink-2); }

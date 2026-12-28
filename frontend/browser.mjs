@@ -90,12 +90,14 @@ try {
   await type('[name=password]', password)
   await click('form button')
   await until(`document.querySelectorAll('[autocomplete=new-password]').length === 2`, 'The page did not ask to change the temporary password')
+  await run(`document.querySelector('form [data-tip]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 1 }))`)
+  await until(`document.querySelector('#tooltip')`, 'The ⓘ next to the new password shows nothing')
   await type('[autocomplete=current-password]', password)
   const chosen = `${crypto.randomUUID()}!`
   await run(`document.querySelectorAll('[autocomplete=new-password]')[1].id = 'repeat'`)
   await type('[autocomplete=new-password]', chosen)
   await type('#repeat', chosen)
-  await click('form button')
+  await click('form .btn-primary')
   await until(`document.querySelector('header nav')`, 'The dashboard did not open after the sign-in')
 
   const VERSION = `document.querySelector('header .text-lead span')`

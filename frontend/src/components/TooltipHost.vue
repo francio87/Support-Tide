@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* A single tooltip for the whole app (mounted in App.vue): it follows any element with `data-tip`, even inside
+/* A single tooltip for the whole app (mounted in AuthGate.vue, so it also works before the dashboard opens): it follows any element with `data-tip`, even inside
    scrolling tables, where a nested tooltip would be cut off. */
 import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 
@@ -29,6 +29,7 @@ const find = (e: Event) => (e.target instanceof Element ? e.target.closest('[dat
 const onEnter = (e: Event) => {
   const el = find(e)
   if (el === target && (!el || el.getAttribute('data-tip') === tip.text)) return // the text can change under the mouse
+  if (!el && e instanceof MouseEvent && !e.clientX && !e.clientY) return // after a tap Chrome says the mouse is in the corner: the text would close at once
   if (el) void show(el)
   else hide()
 }

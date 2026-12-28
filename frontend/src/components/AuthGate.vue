@@ -8,6 +8,7 @@ import { loadMe, login, logout, me } from '@/composables/useSession'
 import { t } from '@/i18n'
 import AppLogo from './AppLogo.vue'
 import PasswordForm from './PasswordForm.vue'
+import TooltipHost from './TooltipHost.vue'
 
 const name = ref('')
 const password = ref('')
@@ -64,4 +65,5 @@ watch(me, (now) => {
       <p v-if="error" class="mt-4 rounded-control bg-danger-bg px-3 py-2 text-danger-ink wrap-anywhere" role="alert">{{ error }}</p>
     </div>
   </main>
+  <TooltipHost />
 </template>

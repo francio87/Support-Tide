@@ -9,9 +9,11 @@ import AppIcon from '@/components/AppIcon.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import FormRow from '@/components/FormRow.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import QuotaDay from '@/components/QuotaDay.vue'
 import { isAdmin } from '@/composables/useSession'
 import { t } from '@/i18n'
 import { locale } from '@/i18n/language'
+import { hour } from '@/lib/format'
 import { mayLeave, unsaved } from '@/lib/unsaved'
 import { zoneName, ZONES, zonesByArea } from '@/lib/zones'
 
@@ -34,9 +36,12 @@ const CARDS: { id: keyof typeof cards; fields: Field[] }[] = [
   { id: 'sync', fields: [
     { name: 'SYNC_SECONDS', unit: t.settings.units.seconds, input: { type: 'number', required: true, min: 30, max: 3600 } },
     { name: 'MAX_REQUESTS_PER_MINUTE', unit: t.settings.units.perMinute, input: { type: 'number', required: true, min: 1, max: 1000 } },
+  ] },
+  // together, because the hours only serve to choose between the two parts
+  { id: 'quota', fields: [
+    { name: 'WORK_HOURS' },
     { name: 'QUOTA_RESERVE_PERCENT', unit: '%', input: { type: 'number', required: true, min: 0, max: 90 } },
     { name: 'QUOTA_RESERVE_OFF_HOURS', unit: '%', input: { type: 'number', required: true, min: 0, max: 90 } },
-    { name: 'WORK_HOURS' },
   ] },
   { id: 'app', fields: [
     { name: 'TIMEZONE' },
@@ -96,8 +101,9 @@ const workdays = computed({
   set: (days) => edit('WORKDAYS', WEEKDAYS.map((d) => d.id).filter((id) => days.includes(id))), // in order, or ticking a day again would look like a change
 })
 /* One entry, two controls: "7-20". */
-const hour = (h: number | string) => `${String(h).padStart(2, '0')}:00`
 const hours = computed(() => String(shown('WORK_HOURS')).split('-').map(Number) as [number, number])
+/** A number being typed can be missing or too high for a moment. */
+const percent = (name: SettingName) => Math.min(90, Math.max(0, Number(shown(name)) || 0))
 const editHour = (i: number, e: Event) => edit('WORK_HOURS', hours.value.with(i, Number((e.target as HTMLSelectElement).value)).join('-'))
 
 const agentsError = computed(() => (check.data.value ? check.data.value.error : status.value?.agents_error))
@@ -112,11 +118,21 @@ const names = (ids: number[]) => ids.map((id) => agents.value.find((a) => a.id =
 const isRequired = (f: Field) => Boolean(f.input?.required && current(f.name) !== '')
 const isLocked = (name: SettingName) => data.value!.locked.includes(name)
 function help(name: SettingName): string {
-  if (isLocked(name)) return t.settings.locked // how to fill it in is no longer useful
-  const text = name !== 'HOLIDAYS' ? fields[name].help : shown(name) === 'custom' ? t.settings.customHolidays : shown(name) === 'none' ? t.settings.noHolidays : fields[name].help
-  const zone = name === 'TIMEZONE' ? ` ${t.settings.chooseZone(shown(name) === browserZone && data.value!.suggest_timezone)}` : ''
-  return `${text}${zone} ${t.settings.inEnv(name)}`
+  if (name === 'HOLIDAYS' && shown(name) === 'custom') return t.settings.customHolidays
+  if (name === 'HOLIDAYS' && shown(name) === 'none') return t.settings.noHolidays
+  return fields[name].help
 }
+function tip(name: SettingName): string {
+  const suggested = name === 'TIMEZONE' && shown(name) === browserZone && data.value!.suggest_timezone
+  return `${fields[name].tip}${suggested ? ` ${t.settings.browserZone}` : ''}\n${t.settings.inEnv(name)}`
+}
+/** What is only shown: no longer to be changed, or only in the .env. */
+const readOnly = computed(() => [
+  ...(['FRESHDESK_DOMAIN', 'TIMEZONE'] as const).filter(isLocked).map((name) =>
+    ({ name, label: fields[name].label, value: name === 'TIMEZONE' ? zoneName(data.value!.values.TIMEZONE) : shown(name), tip: t.settings.lockedTip })),
+  { name: 'DB_PATH', label: t.settings.database, value: data.value!.db_path, tip: t.settings.inEnv('DB_PATH') },
+  { name: 'ALLOWED_HOSTS', label: t.settings.allowedHosts, value: ['localhost', '127.0.0.1', ...data.value!.allowed_hosts].join(', '), tip: t.settings.inEnv('ALLOWED_HOSTS') },
+])
 function defaultText(name: SettingName): string {
   const value = data.value!.defaults[name]
   if (name === 'FRESHDESK_API_KEY') return value ? t.settings.fallbackKey : t.settings.fallbackNoKey
@@ -178,7 +194,7 @@ function restore(name: SettingName) {
 </script>
 
 <template>
-  <PageHeader :title="t.pages.settings" :sub="t.settings.sub" />
+  <PageHeader :title="t.pages.settings" :sub="t.settings.sub" :note="t.settings.note" />
 
   <p v-if="!isAdmin" class="card px-6 py-14 text-center text-ink-2">{{ t.settings.adminOnly }}</p>
   <div v-else-if="!data" class="card px-6 py-14 text-center text-ink-2">{{ isPending ? t.settings.loading : t.settings.unavailable(error?.message ?? '') }}</div>
@@ -187,19 +203,18 @@ function restore(name: SettingName) {
     <p v-if="status?.backfill?.running" class="rounded-card bg-fill px-5 py-3.5">{{ t.settings.importRunning }}</p>
 
     <!-- the id is where ManageNav.vue goes, and the margin leaves room for the header -->
-    <BaseCard v-for="card in CARDS" :id="`settings-${card.id}`" :key="card.id" :title="cards[card.id]" class="scroll-mt-22">
+    <BaseCard v-for="card in CARDS" :id="`settings-${card.id}`" :key="card.id" :title="cards[card.id]" :sub="card.id === 'quota' ? t.settings.quotaShared : undefined" class="scroll-mt-22">
       <div class="@container">
-        <FormRow v-for="f in card.fields" :key="f.name" :name="f.name" :label="fields[f.name].label" :help="help(f.name)" :group="GROUPS.includes(f.name) || isLocked(f.name)">
+        <FormRow v-for="f in card.fields.filter((f) => !isLocked(f.name))" :key="f.name" :name="f.name" :label="fields[f.name].label" :help="help(f.name)" :tip="tip(f.name)" :group="GROUPS.includes(f.name)">
           <template #under>
-            <RouterLink v-if="f.name === 'HOLIDAYS' && shown(f.name) === 'custom'" to="/calendar" class="link text-caption">{{ t.settings.openCalendar }}</RouterLink>
-            <p v-if="data.saved.includes(f.name) && !isLocked(f.name)" class="mt-1 text-caption wrap-anywhere">{{ t.settings.fallback(defaultText(f.name)) }} ·
-              <button type="button" class="link" :disabled="save.isPending.value" :aria-label="t.settings.restoreField(fields[f.name].label)" @click="restore(f.name)">{{ t.settings.restore }}</button></p>
+            <RouterLink v-if="f.name === 'HOLIDAYS' && shown(f.name) === 'custom'" to="/calendar" class="link">{{ t.settings.openCalendar }}</RouterLink>
+            <button v-if="data.saved.includes(f.name)" type="button" class="mt-2 flex items-center gap-1.5 text-left text-caption" :disabled="save.isPending.value" :data-tip="t.settings.restoreTip"
+              :aria-label="t.settings.restoreField(defaultText(f.name), fields[f.name].label)" @click="restore(f.name)"><AppIcon name="history" :size="14" class="shrink-0" /><span class="link wrap-anywhere">{{ t.settings.restore(defaultText(f.name)) }}</span></button>
           </template>
 
-          <p v-if="isLocked(f.name)" class="font-medium wrap-anywhere @2xl:pt-0.5">{{ f.name === 'TIMEZONE' ? zoneName(data.values.TIMEZONE) : shown(f.name) }}</p>
-          <template v-else-if="f.name === 'BOT_AGENT_IDS'">
+          <template v-if="f.name === 'BOT_AGENT_IDS'">
             <p v-if="!agents.length" class="text-ink-2">{{ t.settings.agentsLater }}</p>
-            <div v-else class="max-h-44 overflow-y-auto rounded-control border border-line p-1">
+            <div v-else class="max-h-44 overflow-y-auto rounded-control border border-edge p-1">
               <label v-for="a in agents" :key="a.id" class="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-fill has-checked:font-medium"><input v-model="bots" type="checkbox" :value="a.id" class="size-4 shrink-0 accent-ink" />{{ a.name }}</label>
             </div>
             <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-caption">
@@ -218,9 +233,9 @@ function restore(name: SettingName) {
               <option v-for="zone in area.zones" :key="zone.id" :value="zone.id">{{ zone.name }}</option>
             </optgroup>
           </select>
-          <!-- as in the Calendar: a working day is filled, a day off is not -->
+          <!-- dark like a pressed button: a day off has only its outline -->
           <div v-else-if="f.name === 'WORKDAYS'" class="flex gap-1">
-            <label v-for="d in WEEKDAYS" :key="d.id" class="relative flex h-9 flex-1 items-center justify-center rounded-[7px] text-ink-2 hover:shadow-[inset_0_0_0_1.5px_var(--ink)] has-checked:bg-fill has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
+            <label v-for="d in WEEKDAYS" :key="d.id" class="relative flex h-9 flex-1 items-center justify-center rounded-control border border-line text-ink-2 hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:font-semibold has-checked:text-surface has-focus-visible:outline-2 has-focus-visible:outline-accent">
               <input v-model="workdays" type="checkbox" :value="d.id" class="absolute inset-0 cursor-pointer appearance-none outline-none" :disabled="workdays.length === 1 && workdays[0] === d.id" />{{ d.name }}</label>
           </div>
           <div v-else-if="f.name === 'WORK_HOURS'" class="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -235,7 +250,7 @@ function restore(name: SettingName) {
           <div v-else class="flex items-center gap-2">
             <input :id="f.name" class="field min-w-0" :class="f.unit ? 'w-24 text-right tabular-nums' : 'w-full'" spellcheck="false" autocomplete="off" v-bind="f.input" :required="isRequired(f)" :value="shown(f.name)" :aria-describedby="`${f.unit ? `${f.name}-unit ` : ''}${f.name}-help`"
               :placeholder="f.name === 'FRESHDESK_API_KEY' ? (data.values.FRESHDESK_API_KEY ? t.settings.keyIsSet : t.settings.keyNotSet) : (f.input?.placeholder as string)" @input="onInput(f.name, $event)" />
-            <span v-if="f.unit" :id="`${f.name}-unit`" class="text-ink-2">{{ f.unit }}</span>
+            <span v-if="f.unit" :id="`${f.name}-unit`" class="text-ink-2">{{ f.unit }} <span class="text-caption">({{ t.settings.range(f.input!.min as number, f.input!.max as number) }})</span></span>
             <button v-if="f.name === 'FRESHDESK_API_KEY'" type="button" class="btn w-10 shrink-0 px-0" :disabled="!canCheck" :aria-label="t.settings.check" :data-tip="checkTip" @click="checkKey">
               <span v-if="check.isPending.value" class="size-4 animate-spin rounded-full border-2 border-line border-t-accent" />
               <AppIcon v-else :name="check.isError.value ? 'error' : 'check'" :size="20" :style="{ color: check.isError.value ? 'var(--critical)' : check.data.value ? 'var(--good)' : undefined }" />
@@ -247,10 +262,14 @@ function restore(name: SettingName) {
           </template>
         </FormRow>
 
-        <template v-if="card.id === 'app'">
-          <FormRow name="DB_PATH" group :label="t.settings.database" :help="t.settings.envOnly('DB_PATH')"><p class="font-medium wrap-anywhere @2xl:pt-0.5">{{ data.db_path }}</p></FormRow>
-          <FormRow name="ALLOWED_HOSTS" group :label="t.settings.allowedHosts" :help="t.settings.envOnly('ALLOWED_HOSTS')"><p class="font-medium wrap-anywhere @2xl:pt-0.5">{{ ['localhost', '127.0.0.1', ...data.allowed_hosts].join(', ') }}</p></FormRow>
-        </template>
+        <FormRow v-if="card.id === 'quota'" name="quota-day" group :label="t.settings.day.label">
+          <QuotaDay :hours :working="percent('QUOTA_RESERVE_PERCENT')" :off="percent('QUOTA_RESERVE_OFF_HOURS')" /></FormRow>
+      </div>
+    </BaseCard>
+
+    <BaseCard :title="t.settings.readOnly" :sub="t.settings.readOnlyWhy(data.locked.length > 0)">
+      <div class="@container">
+        <FormRow v-for="r in readOnly" :key="r.name" group :name="r.name" :label="r.label" :tip="r.tip"><p class="wrap-anywhere @2xl:py-2">{{ r.value }}</p></FormRow>
       </div>
     </BaseCard>
 

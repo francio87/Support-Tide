@@ -6,6 +6,7 @@ import type { NewPassword, User } from '@/api/types'
 import AppIcon from '@/components/AppIcon.vue'
 import BaseCard from '@/components/BaseCard.vue'
 import DataTable, { type Column } from '@/components/DataTable.vue'
+import FormRow from '@/components/FormRow.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RoleSelect from '@/components/RoleSelect.vue'
 import { isAdmin, me } from '@/composables/useSession'
@@ -21,7 +22,7 @@ const remove = useDeleteUser()
 
 const COLUMNS: Column<User>[] = [
   { key: 'name', label: t.users.name, sort: (u) => u.name },
-  { key: 'role', label: t.users.role, wide: true, sort: (u) => (u.admin ? 0 : 1) },
+  { key: 'role', label: t.users.role, tip: t.users.roleTip, wide: true, sort: (u) => (u.admin ? 0 : 1) },
   { key: 'last', label: t.users.lastSignIn, wide: true, sort: (u) => u.last_login_at },
   { key: 'actions', label: t.users.actions },
 ]
@@ -66,18 +67,25 @@ function destroy(u: User) {
   <p v-if="!isAdmin" class="card px-6 py-14 text-center text-ink-2">{{ t.users.adminOnly }}</p>
   <div v-else class="flex flex-col gap-6">
     <BaseCard :title="t.users.add" :sub="t.users.addHint">
-      <form class="flex flex-wrap items-center gap-3" @submit.prevent="add">
-        <input v-model="name" class="field max-sm:w-full" required maxlength="40" :placeholder="t.auth.userName" :aria-label="t.auth.userName" autocomplete="off" autocapitalize="none" spellcheck="false" />
-        <select v-model="admin" class="field" :aria-label="t.users.role">
-          <option :value="false">{{ t.roles.viewer }}</option>
-          <option :value="true">{{ t.roles.admin }}</option>
-        </select>
-        <button class="btn btn-primary" :disabled="create.isPending.value">{{ t.users.submit }}</button>
+      <form class="@container" @submit.prevent="add">
+        <div>
+          <FormRow name="user-name" :label="t.auth.userName">
+            <input id="user-name" v-model="name" class="field w-full" required maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" /></FormRow>
+          <FormRow name="user-role" :label="t.users.role" :tip="t.users.roleTip">
+            <select id="user-role" v-model="admin" class="field w-full">
+              <option :value="false">{{ t.roles.viewer }}</option>
+              <option :value="true">{{ t.roles.admin }}</option>
+            </select></FormRow>
+        </div>
+        <div class="mt-5 flex justify-end border-t border-line pt-4"><button class="btn btn-primary" :disabled="create.isPending.value">{{ t.users.submit }}</button></div>
       </form>
-      <div v-if="created" class="mt-4 rounded-control bg-fill px-4 py-3" role="status">
-        <p>{{ t.users.temporaryFor }} <b class="font-semibold">{{ created.name }}</b>{{ t.users.temporaryHint }}</p>
-        <p class="mt-2 flex flex-wrap items-center gap-3"><code class="text-lead font-semibold select-all">{{ created.password }}</code>
-          <button type="button" class="btn" @click="copy">{{ copied ? t.users.copied : t.users.copy }}</button></p>
+      <div v-if="created" class="@container mt-4 border-t border-line pt-5" role="status">
+        <FormRow name="user-password" group :label="t.users.temporaryFor(created.name)" :help="t.users.temporaryHint">
+          <div class="flex items-start gap-2">
+            <code class="min-w-0 flex-1 rounded-control bg-fill px-3 py-1.5 text-lead font-semibold wrap-anywhere select-all">{{ created.password }}</code>
+            <button type="button" class="btn" @click="copy">{{ copied ? t.users.copied : t.users.copy }}</button>
+          </div>
+        </FormRow>
       </div>
     </BaseCard>
 
@@ -85,7 +93,7 @@ function destroy(u: User) {
       <p v-if="!users" class="text-ink-2">{{ error?.message ?? t.users.loading }}</p>
       <DataTable v-else class="[&_td]:align-middle" :caption="t.users.caption" :columns="COLUMNS" :rows="users" :row-key="(u) => u.id" :default-sort="{ key: 'name', dir: 1 }">
         <template #name="{ row: u }">
-          <span class="font-medium wrap-anywhere">{{ u.name }}</span><span v-if="u.id === me?.id" class="ml-1 text-ink-2">{{ t.users.you }}</span>
+          <span class="font-semibold wrap-anywhere">{{ u.name }}</span><span v-if="u.id === me?.id" class="ml-1 text-ink-2">{{ t.users.you }}</span>
           <span v-if="u.totp" class="block text-caption text-ink-2">{{ t.users.totpOn }}</span>
           <span v-if="u.must_change" class="block text-caption text-ink-2">{{ t.users.mustChange }}</span>
           <span class="block text-caption text-ink-2 sm:hidden">{{ t.users.lastSignInAt(lastLogin(u)) }}</span>
