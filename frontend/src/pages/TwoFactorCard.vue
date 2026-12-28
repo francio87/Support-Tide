@@ -54,13 +54,17 @@ function saved() {
 </script>
 
 <template>
-  <BaseCard :title="t.auth.twoFactor.title" :sub="t.auth.twoFactor.sub">
-    <div v-if="step === 'codes'" class="flex flex-col gap-4">
-      <p role="status"><b class="font-semibold">{{ t.auth.twoFactor.enabled }}</b> {{ t.auth.twoFactor.saveCodes }}</p>
-      <ul class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-control bg-fill px-4 py-3 font-mono select-all max-sm:grid-cols-1">
-        <li v-for="c in recovery" :key="c">{{ c }}</li>
-      </ul>
-      <div class="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
+  <BaseCard :title="t.auth.twoFactor.title" :sub="t.auth.twoFactor.sub" :tip="t.auth.twoFactor.tip">
+    <div v-if="step === 'codes'" class="@container">
+      <p class="mb-5" role="status"><b class="font-semibold">{{ t.auth.twoFactor.enabled }}</b> {{ t.auth.twoFactor.saveCodes }}</p>
+      <div>
+        <FormRow name="totp-codes" group :label="t.auth.twoFactor.recoveryCodes" :tip="t.auth.twoFactor.recoveryTip">
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-control bg-fill px-4 py-3 font-mono select-all max-sm:grid-cols-1">
+            <li v-for="c in recovery" :key="c">{{ c }}</li>
+          </ul>
+        </FormRow>
+      </div>
+      <div class="mt-5 flex flex-wrap justify-end gap-3 border-t border-line pt-4">
         <button type="button" class="btn" @click="copy">{{ copied ? t.auth.twoFactor.copied : t.auth.twoFactor.copy }}</button>
         <a class="btn" :download="t.auth.twoFactor.fileName" :href="`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`">{{ t.auth.twoFactor.download }}</a>
         <button type="button" class="btn btn-primary" @click="saved">{{ t.auth.twoFactor.saved }}</button>
@@ -97,7 +101,7 @@ function saved() {
     </form>
 
     <div v-else-if="me?.totp" class="@container">
-      <FormRow name="totp" group :label="t.auth.twoFactor.on" :help="t.auth.twoFactor.codesLeft(me.recovery_codes)">
+      <FormRow name="totp" group :label="t.auth.twoFactor.on" :help="t.auth.twoFactor.codesLeft(me.recovery_codes)" :tip="t.auth.twoFactor.newCodes">
         <button type="button" class="btn" @click="go('disable')">{{ t.auth.twoFactor.turnOff }}</button>
       </FormRow>
     </div>

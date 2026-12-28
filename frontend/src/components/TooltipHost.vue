@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* A single tooltip for the whole app (mounted in App.vue): it follows any element with `data-tip`, even inside
+/* A single tooltip for the whole app (mounted in AuthGate.vue, so it also works before the dashboard opens): it follows any element with `data-tip`, even inside
    scrolling tables, where a nested tooltip would be cut off. */
 import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 

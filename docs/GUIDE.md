@@ -547,7 +547,7 @@ Users sign in to the dashboard: they are not the Freshdesk agents. Everyone sees
 
 In **Users**, in the top-right menu:
 
-- **Add a user**: name and role. The temporary password is shown only once: pass it on in person or through a secure channel. It is changed at the first sign-in.
+- **Add a user**: name and role; the ⓘ next to **Role** says what each one can do. The temporary password is shown only once: pass it on in person or through a secure channel. It is changed at the first sign-in.
 - **Role**: change it from the list, at any time.
 - 🔑 **Reset the password** (the key): gives a new temporary one, and whoever was signed in with the old one is signed out.
 - 🛡️ **Turn off 2FA** (the crossed-out shield, only if they use it): for those who lost both phone and recovery codes. The password stays the same.

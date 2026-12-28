@@ -12,7 +12,6 @@ import OperatorSidebar from '@/components/OperatorSidebar.vue'
 import QuotaRing from '@/components/QuotaRing.vue'
 import ScopeToggle from '@/components/ScopeToggle.vue'
 import ThemePicker from '@/components/ThemePicker.vue'
-import TooltipHost from '@/components/TooltipHost.vue'
 import { backfillDialog, backfillText } from '@/composables/useBackfill'
 import { selected, setSelected } from '@/composables/useSelection'
 import { isAdmin, logout, me, setLanguage } from '@/composables/useSession'
@@ -204,5 +203,4 @@ const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).hidePopover()
   <div id="theme-menu" popover role="dialog" :aria-label="t.shell.chooseTheme" class="fixed inset-auto top-14 right-[max(1.5rem,calc(50vw-736px))] max-h-[calc(100dvh-4.5rem)] overflow-y-auto w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-4 text-ink shadow-xl max-sm:right-4"
     @toggle="$event.newState === 'closed' && endPreview()"><ThemePicker /></div>
   <BackfillDialog />
-  <TooltipHost />
 </template>

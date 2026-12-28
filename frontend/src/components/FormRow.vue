@@ -19,7 +19,7 @@ defineProps<{
   <div class="grid items-start gap-x-12 gap-y-3 border-b border-line py-5 first:pt-0 last:border-0 last:pb-0 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
     <!-- the padding puts the name on the line of the text inside a field -->
     <div class="min-w-0 @2xl:pt-2">
-      <component :is="group ? 'span' : 'label'" :id="`${name}-label`" :for="group ? undefined : name" class="font-semibold" :class="tip && 'pr-6'">{{ label }}</component>
+      <component :is="group ? 'span' : 'label'" :id="`${name}-label`" :for="group ? undefined : name" class="font-semibold wrap-anywhere" :class="tip && 'pr-6'">{{ label }}</component>
       <!-- it sits in the padding of the last word, so it never goes to a new line alone -->
       <InfoTip v-if="tip" :text="tip" class="-ml-4 align-middle" />
     </div>
