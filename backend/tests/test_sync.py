@@ -192,6 +192,53 @@ def test_a_key_that_cannot_read_the_replies_never_marks_a_ticket_as_read(tickets
     assert _queue(conn) == [] and db.conversations_count(conn) == 2 and not sync._failed
 
 
+def test_when_the_key_no_longer_sees_every_ticket_the_list_starts_again_from_the_last_check():
+    conn, calls, answer = db.connect(":memory:"), [], {"ticket_scope": 1}
+    check = lambda: sync.check_scope(conn, _client(lambda r: (200, answer), calls))
+    check()
+    check()
+    assert len(calls) == 1 and db.get_state(conn, "scope_checked_at")       # once an hour
+    checked, reached = "2026-12-14T10:00:00Z", "2026-12-14T10:50:00Z"
+    db.set_state(conn, "scope_checked_at", checked)
+    db.set_state(conn, "tickets_updated_since", reached)
+    answer["ticket_scope"] = 3
+    for _ in range(2):      # at every update, until the key is right
+        with pytest.raises(FreshdeskError, match=sync.KEY_SEES_PART):
+            check()
+        assert (db.get_state(conn, "tickets_updated_since"), db.get_state(conn, "scope_checked_at")) == (checked, checked)
+    answer["ticket_scope"] = 1
+    check()
+    assert db.get_state(conn, "tickets_updated_since") == checked and db.get_state(conn, "scope_checked_at") != checked
+
+
+def test_open_tickets_the_key_could_not_see_for_a_while_come_back_at_once():
+    conn, scope = db.connect(":memory:"), {"ticket_scope": 1}
+    open_ticket = _tk(1, "2026-12-14T10:00:00Z", status=2)
+
+    def routes(request):
+        path, seen = request.url.path, scope["ticket_scope"] == 1
+        if path == "/api/v2/agents/me":
+            return 200, scope
+        if path == "/api/v2/search/tickets":
+            return 200, {"total": int(seen), "results": [open_ticket] * seen}
+        return (200, open_ticket) if seen else (403, {})
+
+    def cycle():
+        sync.check_scope(conn, _client(routes, []))
+        sync.sync_open(conn, _client(routes, []), SETTINGS)
+        return [t["id"] for t in db.open_tickets(conn)]
+
+    assert cycle() == [1]
+    scope["ticket_scope"] = 2
+    db.set_state(conn, "overdue_synced_at", None)
+    assert cycle() == []        # the permission was lost since the last check: the ticket looks deleted
+    db.set_state(conn, "scope_checked_at", "2026-12-14T10:00:00Z")
+    with pytest.raises(FreshdeskError, match=sync.KEY_SEES_PART):
+        cycle()
+    scope["ticket_scope"] = 1
+    assert cycle() == [1]
+
+
 def test_ticket_already_read_by_the_other_process_is_not_read_twice():
     conn = db.connect(":memory:")
     db.upsert_tickets(conn, [_tk(i, f"2026-12-1{i}T10:00:00Z", stats=False) for i in (1, 2, 3)], SETTINGS.tz)

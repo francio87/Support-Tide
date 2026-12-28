@@ -482,7 +482,9 @@ In **Settings**, enter:
 
 Press **Check**, the icon next to the key: it tries domain and key with Freshdesk. Green, they work, and the agents it finds are listed below, so you can already tick the [bots](#-bots). Red, they do not, and the reason is under the field. It saves nothing. With a key already saved, leave the field empty: it says whether that one still works, and reads the agents again.
 
-Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search. Otherwise nothing is saved, and the reason is in the bar with the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
+Then press **Save**: the agents appear in every page and the first update starts right away. A new key or domain is first tried with Freshdesk, together with the other one already saved: the key must be able to read the list of tickets, their replies and the search, and its owner must be able to see **all** the tickets. Otherwise nothing is saved, and the reason is in the bar with the button. **Check** tries the same things. To change other settings later, leave the key empty: the saved one stays.
+
+In Freshdesk an agent can be limited to the tickets of their groups, or to their own. With the key of such an agent the numbers would look complete but be too low: it is refused. If the permission changes later, or the key is in `.env`, the updates stop and a red notice says so. Once the key is right they start again from the last check that went well, so nothing is missing.
 
 If later the key can no longer read the replies, a red notice on the page says so. The tickets stay in the queue, and their replies are downloaded as soon as the key can read them again, or you enter another one.
 
@@ -786,6 +788,7 @@ In the compose file write `image: support-tide` in place of `image: ghcr.io/fran
 |---|---|
 | "Freshdesk not configured" | enter domain and API key in Settings |
 | "Freshdesk rejects the API key" | check key and domain in Settings. A key just entered was not saved |
+| "The owner of this API key cannot see all the tickets…" | in Freshdesk that agent has Group Access or Restricted Access to the tickets: use the key of someone with Global Access. A key just entered was not saved |
 | "Freshdesk does not let this API key read tickets and replies…" | the key is right, but its owner has too few permissions in Freshdesk: use the key of an administrator. A key just entered was not saved |
 | "Enter the Freshdesk domain too…" | the key can only be tried together with the domain. Nothing was saved |
 | "There is no Freshdesk with this domain" | write only the name before `.freshdesk.com`. Nothing was saved |

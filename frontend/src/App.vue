@@ -72,7 +72,8 @@ const messages = computed(() => {
   if (!s.configured) list.push(t.shell.setupNeeded)
   else if (!s.last_sync_ok && s.last_error !== null) {
     list.push(s.last_error.includes('Freshdesk 401') ? t.shell.keyRejected
-      : s.last_error.includes('Freshdesk 403 on the replies') ? t.shell.keyCannotRead : t.shell.syncFailed(s.last_error))
+      : s.last_error.includes('Freshdesk 403 on the replies') ? t.shell.keyCannotRead
+      : s.last_error.includes('The API key sees only some of the tickets') ? t.shell.keySeesPart : t.shell.syncFailed(s.last_error))
   }
   // stays until the import is resumed or the sync completes those days: with the window closed nobody would see the error
   const job = s.backfill

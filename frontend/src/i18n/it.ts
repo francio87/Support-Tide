@@ -77,6 +77,7 @@ export const it: Messages = {
     key_rejected: () => 'Freshdesk rifiuta la API key',
     key_not_allowed: () => 'Freshdesk non permette a questa API key di leggere i ticket e le risposte: usa quella di un amministratore',
     domain_missing: () => 'Inserisci anche il dominio di Freshdesk: senza, la API key non può essere verificata',
+    key_sees_part: () => 'Il proprietario di questa API key non può vedere tutti i ticket di Freshdesk, quindi i numeri sarebbero troppo bassi: usa la chiave di chi può vederli tutti',
     domain_not_found: () => 'Non esiste un Freshdesk con questo dominio',
     freshdesk_unavailable: (p) => `Freshdesk non risponde come previsto (${p.answer || 'nessuna connessione'}): riprova tra poco`,
     quota_paused: () => 'Richieste a Freshdesk in pausa, per non esaurire la quota API: riprova più tardi',
@@ -120,6 +121,7 @@ export const it: Messages = {
     paused: (text: string) => `${text} · pausa`,
     setupNeeded: 'Freshdesk non configurato: un amministratore deve inserire dominio e API key nelle Impostazioni, dal menu in alto a destra.',
     keyRejected: 'Freshdesk rifiuta la API key: un amministratore deve controllarla nelle Impostazioni, insieme al dominio.',
+    keySeesPart: 'Gli aggiornamenti sono fermi: il proprietario della API key non può vedere tutti i ticket di Freshdesk, quindi i numeri sarebbero troppo bassi. Un amministratore deve inserire un\'altra chiave nelle Impostazioni: i ticket mancanti verranno poi scaricati.',
     keyCannotRead: 'La API key non può leggere le risposte ai ticket, che quindi mancano dai numeri. Un amministratore deve inserire un\'altra chiave nelle Impostazioni: le risposte mancanti verranno poi scaricate.',
     syncFailed: (error: string) => `Ultimo aggiornamento fallito${error && `: ${error}`}`,
     importFailed: (day: string, error: string) =>

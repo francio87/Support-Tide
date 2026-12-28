@@ -177,7 +177,7 @@ def test_the_key_goes_only_to_freshdesk(client, domain):
     assert make_http_client(main.settings.domain, KEY).base_url.host == "mycompany.freshdesk.com"
 
 
-@pytest.mark.parametrize("answer, error", [(401, "key_rejected"), (403, "key_not_allowed"), (404, "domain_not_found"), (503, "freshdesk_unavailable"), (None, "freshdesk_unavailable")])
+@pytest.mark.parametrize("answer, error", [(401, "key_rejected"), (403, "key_not_allowed"), (404, "domain_not_found"), (freshdesk.PARTIAL, "key_sees_part"), (503, "freshdesk_unavailable"), (None, "freshdesk_unavailable")])
 def test_key_and_domain_are_tried_before_saving(client, monkeypatch, answer, error):
     tried = []
     assert put(client, 400, FRESHDESK_API_KEY=KEY)["detail"]["code"] == "domain_missing"    # it cannot be tried: not saved
@@ -203,7 +203,9 @@ def test_key_and_domain_are_tried_before_saving(client, monkeypatch, answer, err
 
 @pytest.mark.parametrize("refused, answer, expected", [
     (None, None, 200), ("/tickets", 401, 401), ("/tickets", 403, 403), ("/tickets/5/conversations", 403, 403), ("/search/tickets", 403, 403),
-    ("/tickets", {"not": "a list"}, 502), ("/tickets", [], 200)])
+    ("/tickets", {"not": "a list"}, 502), ("/tickets", [], 200),
+    ("/agents/me", {"ticket_scope": 1}, 200), ("/agents/me", {"ticket_scope": 2}, freshdesk.PARTIAL), ("/agents/me", {"ticket_scope": 3}, freshdesk.PARTIAL),
+    ("/agents/me", 403, 200)])      # a key is refused only if Freshdesk says that it does not see every ticket
 def test_a_key_must_read_all_that_an_update_needs(monkeypatch, refused, answer, expected):
     asked = []
 
@@ -216,7 +218,7 @@ def test_a_key_must_read_all_that_an_update_needs(monkeypatch, refused, answer, 
     monkeypatch.setattr(freshdesk, "make_http_client", lambda domain, key: make_http_client(domain, key, httpx.MockTransport(handler)))
     assert freshdesk.check_key("mycompany", KEY) == expected
     if expected == 200:
-        assert asked == ["/tickets"] + ["/tickets/5/conversations"] * (answer is None) + ["/search/tickets"]
+        assert asked == ["/tickets"] + ["/tickets/5/conversations"] * (answer != []) + ["/search/tickets", "/agents/me"]
     else:
         assert asked[-1] == refused     # the first refusal is enough
 

@@ -13,7 +13,7 @@ from typing import Callable
 
 from . import backfill_job, db, workdays
 from .config import Settings
-from .freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, iso_utc, limiter
+from .freshdesk import FreshdeskClient, FreshdeskError, QuotaPaused, StopRequested, iso_utc, limiter, sees_every_ticket
 
 log = logging.getLogger("sync")
 
@@ -21,6 +21,7 @@ OPEN_REFRESH = timedelta(minutes=30)
 CONV_PER_CYCLE = 300                 # tickets whose conversations are read in each cycle
 OVERLAP = timedelta(minutes=5)       # margin, so no update at the boundary is lost
 AGENTS_REFRESH = timedelta(hours=1)
+SCOPE_REFRESH = timedelta(hours=1)
 BATCH = 500
 ARCHIVE_DAYS = 120                   # Freshdesk archives tickets closed and untouched for this many days and no longer lists them
 STATS_AFTER = timedelta(hours=1)     # after a longer pause it is worth asking for the stats too
@@ -28,7 +29,9 @@ STATS_AFTER = timedelta(hours=1)     # after a longer pause it is worth asking f
 SYNC_PERCENT = 10                    # of the hourly quota, left by the import to the updates: at the busiest hour they need about 5%
 IMPORT_SPEED = 0.8                   # of the requests per minute; the rest is for the updates, so together they stay within them
 
-KEY_CANNOT_READ = "Freshdesk 403 on the replies"     # the page looks for these words, as for "Freshdesk 401"
+# the page looks for these words, as for "Freshdesk 401"
+KEY_CANNOT_READ = "Freshdesk 403 on the replies"
+KEY_SEES_PART = "The API key sees only some of the tickets"
 
 _failed: set[int] = set()            # tickets with a 5xx error or a 403: at the end of the queue, not to block the others
 _lock = threading.Lock()             # prevents concurrent syncs (loop + backfill)
@@ -40,6 +43,31 @@ Progress = Callable[[str, int, "int | None", "str | None"], None]
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def check_scope(conn: sqlite3.Connection, client: FreshdeskClient) -> None:
+    """With a key that sees only some tickets the numbers would look complete and be too low: better to stop. A key from the page is
+    already checked, but one in .env is not, and its owner can lose the permission later: this is why it is asked every hour.
+    What was listed since the last good answer may have gaps: it is listed again once the key is right."""
+    checked = db.get_state(conn, "scope_checked_at")
+    if checked and _utcnow() - db.parse_utc(checked) < SCOPE_REFRESH:
+        return
+    try:
+        me = client.get_me()
+    except FreshdeskError as e:
+        if e.status == 401:
+            raise
+        log.warning("Cannot read /agents/me: %s", e)
+        me = {}     # the tickets do not wait for this
+    if sees_every_ticket(me):
+        db.set_state(conn, "scope_checked_at", db._now())
+        return
+    with db.transaction(conn):
+        reached = db.get_state(conn, "tickets_updated_since")
+        if checked and reached and db.parse_utc(checked) < db.parse_utc(reached):
+            db.set_state(conn, "tickets_updated_since", checked)
+        db.set_state(conn, "overdue_synced_at", None)       # the open ones out of sight were taken for deleted: see sync_open
+    raise FreshdeskError(f"{KEY_SEES_PART}: ticket_scope is {me['ticket_scope']}, not 1", 403)
 
 
 def sync_agents(conn: sqlite3.Connection, client: FreshdeskClient, settings: Settings,
@@ -439,6 +467,7 @@ def run_sync(settings: Settings, since: datetime | None = None, force_agents: bo
         try:
             with FreshdeskClient(settings.domain, settings.api_key) as client:
                 read_since = _midnight_utc(_utcnow().astimezone(settings.tz).date(), settings).timestamp() if beside_import else 0
+                check_scope(conn, client)
                 n = sync_tickets(conn, client, settings, since, progress)
                 # after the tickets: when quota is low each cycle makes only one request, and the tickets need it
                 sync_agents(conn, client, settings, force=force_agents)

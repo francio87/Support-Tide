@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from app import auth, db, main
-from app.sync import KEY_CANNOT_READ
+from app.sync import KEY_CANNOT_READ, KEY_SEES_PART
 from scripts import admin
 from .conftest import logged_in
 
@@ -75,7 +75,8 @@ def test_users_can_read_but_only_admins_can_write(client):
     for path in ("status", "agents", "groups", "waiting", "work", "calendar", "export.csv", "me"):
         r = reader.get(f"/api/{path}")
         assert r.status_code == 200 and r.headers["cache-control"] == "no-store", path
-    for saved, shown in ("ConnectError: 10.0.0.5", ""), ("PermissionError: Freshdesk 401: invalid", "Freshdesk 401"), (f"FreshdeskError: {KEY_CANNOT_READ}: x", KEY_CANNOT_READ), (None, None):
+    for saved, shown in ("ConnectError: 10.0.0.5", ""), ("PermissionError: Freshdesk 401: invalid", "Freshdesk 401"), (f"FreshdeskError: {KEY_CANNOT_READ}: x", KEY_CANNOT_READ), \
+            (f"FreshdeskError: {KEY_SEES_PART}: x", KEY_SEES_PART), (None, None):
         with main._conn() as conn:
             db.set_state(conn, "last_error", saved)
             db.set_state(conn, "agents_error", saved)

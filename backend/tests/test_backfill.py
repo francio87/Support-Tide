@@ -63,7 +63,7 @@ def _api(on_conversation=lambda ticket_id: None):
 def test_completed_import_reports_changes_or_that_there_were_none(run, caplog):
     api, paths = _api(), []
     code, conn = run(lambda request: paths.append(request.url.path) or api(request))
-    assert paths[0] == "/api/v2/tickets"        # with little quota the first request may be the only one of the cycle
+    assert paths[:2] == ["/api/v2/agents/me", "/api/v2/tickets"]    # with little quota the first request may be the only one of the cycle
     assert code == 0 and db.get_state(conn, "complete_since") == "2026-12-01"
     assert "Import completed" in caplog.text and "archived" not in caplog.text
     assert "[+] 3 new tickets, 3 new replies" in caplog.text
@@ -74,6 +74,17 @@ def test_completed_import_reports_changes_or_that_there_were_none(run, caplog):
     db.set_state(conn, "complete_since", "2026-12-20")      # like an import stopped before the date moved
     run(_api())
     assert backfill_job.describe(_saved(run)).endswith("tickets checked, all already here. Data verified since 01/12/2026")
+
+
+def test_with_a_key_that_sees_only_some_tickets_nothing_is_imported(run):
+    api, me = _api(), {"ticket_scope": 2}
+    handler = lambda request: httpx.Response(200, json=me) if request.url.path == "/api/v2/agents/me" else api(request)
+    code, conn = run(handler)
+    assert code == 1 and sync.KEY_SEES_PART in (db.get_state(conn, "last_error") or "")
+    assert db.ticket_count(conn) == 0 and db.get_state(conn, "complete_since") is None
+    me["ticket_scope"] = 1
+    code, conn = run(handler)
+    assert code == 0 and db.ticket_count(conn) == 3 and db.get_state(conn, "last_error") is None
 
 
 def test_days_are_complete_when_the_server_reads_the_last_replies(run, monkeypatch):

@@ -340,8 +340,17 @@ def make_http_client(domain: str, api_key: str, transport: httpx.BaseTransport |
     )
 
 
+PARTIAL = 206    # from check_key: the key works, but does not see every ticket
+
+
+def sees_every_ticket(me: dict) -> bool:
+    """`me`: the owner of the key. 1 = Global Access, 2 = Group Access, 3 = Restricted Access. Missing, it says nothing."""
+    return me.get("ticket_scope") in (None, 1)
+
+
 def check_key(domain: str, api_key: str) -> int | None:
-    """Tries what every update needs: the list of tickets, the replies and the search. Not the list of agents, which has a fallback.
+    """Tries what every update needs: the list of tickets, the replies and the search, on every ticket and not only on some.
+    Not the list of agents, which has a fallback.
     HTTP status of the first one refused: 200 = all accepted, None = no answer. It does not go through `limiter`, which may be
     paused because of the previous key, nor does it try again: someone is waiting."""
     with make_http_client(domain, api_key) as http:
@@ -353,10 +362,14 @@ def check_key(domain: str, api_key: str) -> int | None:
                 resp = http.get(f"/tickets/{int(ticket['id'])}/conversations", params={"per_page": 1})
                 if resp.status_code != 200:
                     return resp.status_code
-            return http.get("/search/tickets", params={"query": '"status:2"'}).status_code
+            resp = http.get("/search/tickets", params={"query": '"status:2"'})
+            if resp.status_code != 200:
+                return resp.status_code
+            resp = http.get("/agents/me")
+            return PARTIAL if resp.status_code == 200 and not sees_every_ticket(resp.json()) else 200
         except httpx.TransportError:
             return None
-        except (ValueError, TypeError, KeyError):   # not a list of tickets, e.g. a maintenance page
+        except (ValueError, TypeError, KeyError, AttributeError):   # not a list of tickets, e.g. a maintenance page
             return 502
 
 
