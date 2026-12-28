@@ -1,6 +1,7 @@
 {
   // Types of the server code: `frontend/node_modules/.bin/pyright` from this folder. Editors with Pyright read this file too
-  "include": ["backend/app", "backend/scripts"],
+  "include": ["backend"],
+  "ignore": ["backend/tests"], // no warnings there, because the tests run anyway; but a search for the uses of a function finds them
   "pythonVersion": "3.11", // the oldest that the README promises
   "venvPath": ".",
   "venv": ".venv",
