@@ -1,4 +1,12 @@
+import type { Agent } from '@/api/types'
 import { locale } from '@/i18n/language'
+
+/** The agents whose name or email contains the text, with those in `first` at the top. */
+export function findAgents(agents: Agent[], text: string, first: number[]): Agent[] {
+  const q = text.trim().toLowerCase()
+  return agents.filter((a) => a.name.toLowerCase().includes(q) || a.email?.toLowerCase().includes(q))
+    .sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)))
+}
 
 /** The groups with all of their agents among the selected ones, and how many others there are besides them. A group already covered by
     others is not repeated. known: the agents in the list; anyone gone, or now a bot, cannot be selected and does not count. */

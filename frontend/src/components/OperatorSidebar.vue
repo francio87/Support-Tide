@@ -7,6 +7,7 @@ import { choose } from '@/composables/useScope'
 import { agentColor, pinned, selected, setSelected } from '@/composables/useSelection'
 import { t } from '@/i18n'
 import { fmtInt } from '@/lib/format'
+import { findAgents } from '@/lib/groups'
 import { MAX_SELECTED } from '@/lib/slots'
 import AppIcon from './AppIcon.vue'
 import SavedGroups from './SavedGroups.vue'
@@ -15,11 +16,7 @@ import SearchField from './SearchField.vue'
 const props = defineProps<{ agents: Agent[] | undefined }>()
 
 const search = ref('')
-const shown = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  const found = (props.agents ?? []).filter((a) => a.name.toLowerCase().includes(q) || a.email?.toLowerCase().includes(q))
-  return found.sort((a, b) => Number(pinned.value.includes(b.id)) - Number(pinned.value.includes(a.id)))
-})
+const shown = computed(() => findAgents(props.agents ?? [], search.value, pinned.value))
 function clear() {
   setSelected([])
   pinned.value = []

@@ -558,7 +558,12 @@ The name of each icon appears when the mouse is over it, and nothing happens unt
 Groups are the same for all users and are saved only in the dashboard.
 
 - **Create**: tick up to 8 agents in the bar, then **Save selection** and give it a name.
-- **Update, rename, delete**: the icons that appear when the mouse is over the group, always visible on touch screens. Updating replaces its agents with the current selection. Deleting a group does not affect its agents.
+- **Edit** (the pencil): change its name, and tick or untick its agents, from 1 to 8. The agents you have selected and the numbers on the page stay as they are.
+- **Delete** (the bin): only the group goes away, not its agents.
+
+The two icons appear when the mouse is over the group, and are always visible on touch screens.
+
+If someone in the group is no longer among the agents, for example an account now marked as one of the [bots](#-bots), Edit says so. When you save, only the agents ticked stay in the group.
 
 ## 🎉 Calendar exceptions
 
